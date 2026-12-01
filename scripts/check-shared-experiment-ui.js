@@ -139,19 +139,46 @@ assert(memory.includes('showStepMessage("请先将实验计划流程调整为正
 
 const nback = source("nback.html");
 const conditionSource = nback.slice(nback.indexOf("function populateConditions()"), nback.indexOf("function startGame()"));
-function nbackConditions(experimentDesign) {
-  const select = { innerHTML: "" };
+function nbackConditions(experimentDesign, previousCondition = "") {
+  const select = { innerHTML: "", value: "" };
   vm.runInNewContext(`${conditionSource}\npopulateConditions();`, {
     state: { fields: { experimentDesign } },
-    document: { getElementById: () => select }
+    document: { getElementById: () => select },
+    getEvidenceRunGroups: () => previousCondition ? [{ records: [{ conditionLabel: previousCondition }] }] : []
   });
-  return Array.from(select.innerHTML.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g), ([, value, label]) => ({ value, label }));
+  return { options: Array.from(select.innerHTML.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g), ([, value, label]) => ({ value, label })), selected: select.value };
 }
-assert.deepStrictEqual(nbackConditions("N的大小"), [2, 3, 4, 5, 6].map((n) => ({ value: `${n}-20`, label: `N=${n}，关卡数=20` })));
-assert.deepStrictEqual(nbackConditions("关卡数量"), [15, 20, 25, 30, 35].map((total) => ({ value: `3-${total}`, label: `N=3，关卡数=${total}` })));
+assert.deepStrictEqual(nbackConditions("N的大小").options, [2, 3, 4, 5, 6].map((n) => ({ value: `${n}-20`, label: `N=${n}，关卡数=20` })));
+assert.deepStrictEqual(nbackConditions("关卡数量").options, [15, 20, 25, 30, 35].map((total) => ({ value: `3-${total}`, label: `N=3，关卡数=${total}` })));
+assert.strictEqual(nbackConditions("N的大小", "N=2，关卡数=20").selected, "3-20", "N-back must preselect the next N condition");
+assert.strictEqual(nbackConditions("关卡数量", "N=3，关卡数=35").selected, "3-15", "N-back must wrap to the first level condition");
+const focusPrepSource = nback.slice(nback.indexOf("function showFocusPrep()"), nback.indexOf("function hideFocusPrep()"));
+function checkRepeatedCondition(acceptSwitch, previousCondition = "N=2，关卡数=20") {
+  const condition = { selectedIndex: 0, options: [{ textContent: "N=2，关卡数=20" }, { textContent: "N=3，关卡数=20" }] };
+  Object.defineProperty(condition, "selectedOptions", { get: () => [condition.options[condition.selectedIndex]] });
+  let prompts = 0;
+  vm.runInNewContext(`${focusPrepSource}\nshowFocusPrep();`, {
+    document: { getElementById: (id) => id === "gameCondition" ? condition : { classList: { add() {} } } },
+    getEvidenceRunGroups: () => [{ records: [{ conditionLabel: previousCondition }] }],
+    window: { confirm: () => { prompts++; return acceptSwitch; } },
+    state: { fields: { stimulusInterval: 2 } }, clampInterval: Number, saveState() {}
+  });
+  return { selectedIndex: condition.selectedIndex, prompts };
+}
+assert.deepStrictEqual(checkRepeatedCondition(true), { selectedIndex: 1, prompts: 1 }, "accepted repeated-condition warning must switch conditions");
+assert.deepStrictEqual(checkRepeatedCondition(false), { selectedIndex: 0, prompts: 1 }, "declined repeated-condition warning must retain the choice");
+assert.deepStrictEqual(checkRepeatedCondition(true, "N=4，关卡数=20"), { selectedIndex: 0, prompts: 0 }, "different consecutive conditions must not prompt");
+assert(nback.includes('id="newMeasurementBtn">继续测量</button>') && nback.includes('检测到您未完成三轮检测，是否需要进入下一页？') && nback.includes('检测到您连续两次选择同一实验条件，是否要切换实验条件？'), "N-back result navigation and measurement warnings must be present");
 assert(!/survey-items\s*\{\s*grid-template-columns:\s*repeat\(3/.test(nback), "N-back survey questions must not use narrow three-column cards");
-assert(nback.includes("question: 4") && nback.includes('if (stepId === "question") return 3'), "N-back question pagination must contain four pages");
+assert(nback.includes("question: 5") && nback.includes('if (stepId === "question") return 4'), "N-back question pagination must contain five pages");
 const nbackQuestion = nback.slice(nback.lastIndexOf("function renderQuestionStep()"), nback.lastIndexOf("function renderHypothesisStep()"));
+const materialOne = nbackQuestion.slice(nbackQuestion.indexOf('title: "材料一：工作记忆"'), nbackQuestion.indexOf('title: "材料二：N-back任务"'));
+const materialTwo = nbackQuestion.slice(nbackQuestion.indexOf('title: "材料二：N-back任务"'), nbackQuestion.indexOf('title: "材料三与材料四'));
+const materialFive = nbackQuestion.slice(nbackQuestion.indexOf('title: "材料五：'), nbackQuestion.indexOf('title: "提出研究问题"'));
+assert(materialOne.includes('40×6＝240') && materialOne.includes('维持是“记住当前有用的信息”') && !materialOne.includes('memory-table'), "N-back material one must explain maintenance and updating without the table");
+assert(materialTwo.indexOf('memory-table-wrap') > materialTwo.indexOf('看到下一个5时') && materialTwo.indexOf('memory-table-wrap') < materialTwo.indexOf('data-open-image-modal="questionNbackModal"'), "N-back working-memory table must follow material two text and precede the illustration button");
+assert(nbackQuestion.indexOf('title: "材料三与材料四') < nbackQuestion.indexOf('title: "材料五：') && nbackQuestion.indexOf('title: "材料五：') < nbackQuestion.indexOf('title: "提出研究问题"'), "N-back material five must appear between materials three and four and the question form");
+assert(materialFive.includes('research-question-table') && (materialFive.match(/<tbody><tr>|<\/tr><tr>/g) || []).length === 3 && materialFive.includes('小提示：研究问题不需要提前给出答案'), "N-back material five must include three example rows and the writing prompt");
 assert(!nbackQuestion.includes('title: "科学探究案例"') && !nbackQuestion.includes("renderInquiryCases()"), "N-back active question pages must omit inquiry cases");
 assert(nbackQuestion.includes('title: "提出研究问题"') && nbackQuestion.includes('renderInquiryScaffold("question")'), "N-back final question page must retain research prompts");
 const memoryQuestion = source("memory.html");
