@@ -76,6 +76,15 @@ const duel = context.BrainExperimentSubmission.build({ experimentId: "duel", sub
 assert.strictEqual(duel.submissionId, "duel|s-1|run-1");
 assert.strictEqual(duel.experimentResults.duelDataVersion, 1);
 assert.strictEqual(duel.experimentResults.completedRounds[0].trials[0].recognitionReactionMs, 456);
+const saveFunction = { exports: {} };
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "cloudfunctions", "saveExperimentSubmission", "index.js"), "utf8"), {
+  exports: saveFunction.exports,
+  require: (name) => name === "crypto" ? require("crypto") : {
+    SYMBOL_CURRENT_ENV: "test",
+    init: () => ({ database: () => ({ collection: () => ({}) }) })
+  }
+});
+assert.strictEqual(saveFunction.exports.__test.validSubmission(duel, "s-1"), true, "对决页面提交须通过服务端校验");
 
 const screening = context.BrainExperimentSubmission.build({
   experimentId: "screening",
