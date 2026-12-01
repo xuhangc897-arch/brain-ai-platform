@@ -1360,6 +1360,8 @@
     .step-page-actions { display: flex; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
     .step-page-actions.is-first { justify-content: flex-end; }
     .step-page-actions #stepNextPage { margin-left: auto; }
+    .step-page-actions #newMeasurementBtn { margin-left: auto; }
+    .step-page-actions #newMeasurementBtn + #stepNextPage { margin-left: 0; }
     .step-page-actions .btn { min-width: 108px; }
 
     .page-card {
@@ -1381,6 +1383,15 @@
     .reading-page .memory-table { font-size: 17px; line-height: 1.7; }
     .reading-page .memory-table th,
     .reading-page .memory-table td { padding: 13px 16px; }
+    .reading-page .memory-table-wrap { margin-bottom: 16px; }
+    .reading-page .research-question-patterns { margin: 0 0 14px; padding-left: 28px; font-size: 18px; line-height: 1.8; }
+    .reading-page .research-question-table { min-width: 720px; }
+    .reading-page .research-question-table th:first-child,
+    .reading-page .research-question-table td:first-child { width: auto; white-space: normal; }
+    .reading-page .research-question-table th:nth-child(2),
+    .reading-page .research-question-table td:nth-child(2) { width: 26%; }
+    .reading-page .research-question-table th:nth-child(3),
+    .reading-page .research-question-table td:nth-child(3) { width: 48%; }
     .merged-reading-page { display: grid; gap: 18px; }
     .merged-reading-section + .merged-reading-section { padding-top: 18px; border-top: 1px solid var(--line); }
     .page-card .memory-table-wrap { margin-top: 10px; }
@@ -1435,7 +1446,6 @@
     .run-trials { max-height: 168px; margin-top: 8px; overflow: auto; }
     .run-trials table { min-width: 640px; font-size: 12px; }
     .run-trials th, .run-trials td { padding: 6px 8px; }
-    .result-page-tools { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 
     .question-form-page .page-card { display: grid; grid-template-columns: 1fr; gap: 10px; }
     .question-form-page .page-form-grid { grid-column: auto; grid-template-columns: 1fr; gap: 10px; }
@@ -1448,6 +1458,7 @@
     .plan-intro-page .page-card h4 { margin-bottom: 14px; font-size: 20px; }
     .plan-intro-page .page-card p { margin: 0 0 16px; font-size: 18px; line-height: 1.9; }
     .plan-intro-page .plan-drawing-instruction strong { color: var(--ink); font-weight: 900; }
+    .plan-intro-page .plan-conditions { margin: 0 0 16px; padding-left: 28px; font-size: 18px; line-height: 1.9; }
     body.is-focus-mode .step-page-head,
     body.is-focus-mode .step-page-actions,
     body.is-focus-mode .evidence-prep,
@@ -1815,7 +1826,7 @@
         improvement_group: "",
         persuasiveness_group: "",
         materialType: "image",
-        stimulusMaterial: "图片",
+        stimulusMaterial: "图形",
         experimentDesign: "N的大小",
         stimulusInterval: 2,
         roleA: "",
@@ -2084,7 +2095,7 @@
 
     function getIncompleteStepPage(stepId) {
       const fields = state.fields || {};
-      if (stepId === "question") return 3;
+      if (stepId === "question") return 4;
       if (stepId === "hypothesis") return 0;
       if (stepId === "plan") return 1;
       if (stepId === "evidence") return 0;
@@ -2115,7 +2126,9 @@
     }
 
     async function goNextStep() {
-      if (!validateStep(steps[state.currentStep].id)) {
+      const confirmedIncompleteEvidence = goNextStep.allowIncompleteEvidence === true;
+      goNextStep.allowIncompleteEvidence = false;
+      if (!validateStep(steps[state.currentStep].id) && !(confirmedIncompleteEvidence && steps[state.currentStep].id === "evidence")) {
         showStepMessage(getIncompleteStepMessage(steps[state.currentStep].id));
         return;
       }
@@ -2208,7 +2221,7 @@
 
     function getStepPageCount(stepId) {
       const fixedCounts = {
-        question: 4,
+        question: 5,
         hypothesis: 1,
         plan: 2,
         analysis: 3,
@@ -2237,6 +2250,7 @@
           <div class="step-page-content ${pageClass}">${page.content()}</div>
           <div class="step-page-actions ${isFirstExperimentPage ? "is-first" : ""}">
             ${isFirstExperimentPage ? "" : '<button class="btn secondary" type="button" id="stepPrevPage">上一页</button>'}
+            ${stepId === "evidence" && pageIndex > 0 ? '<button class="btn secondary" type="button" id="newMeasurementBtn">继续测量</button>' : ""}
             ${isFinalExperimentPage ? "" : '<button class="btn" type="button" id="stepNextPage">下一页</button>'}
           </div>
         </div>`;
@@ -2280,7 +2294,10 @@
       });
       document.getElementById("stepNextPage")?.addEventListener("click", () => {
         if (pageIndex < pageCount - 1) return changeStepPage(stepId, pageIndex + 1, pageCount);
+        const incompleteEvidence = stepId === "evidence" && getEvidenceRunGroups().length < 3;
+        if (incompleteEvidence && !window.confirm("检测到您未完成三轮检测，是否需要进入下一页？")) return;
         preparePagedInputLifecycle();
+        goNextStep.allowIncompleteEvidence = incompleteEvidence;
         goNextStep();
       });
     }
@@ -2695,7 +2712,7 @@
                 <div class="field">
                   <label for="materialType">实验材料类别</label>
                   <select id="materialType" data-field="materialType">
-                    <option value="image" ${selected("materialType", "image")}>图片</option>
+                    <option value="image" ${selected("materialType", "image")}>图形</option>
                     <option value="number" ${selected("materialType", "number")}>数字</option>
                     <option value="letter" ${selected("materialType", "letter")}>英文大写字母</option>
                     <option value="chinese" ${selected("materialType", "chinese")}>汉字</option>
@@ -2746,7 +2763,7 @@
               <div class="field">
                 <label for="gameStimulus">实验材料类别</label>
                 <select id="gameStimulus">
-                  <option value="image" ${state.fields.materialType === "image" ? "selected" : ""}>图片</option>
+                  <option value="image" ${state.fields.materialType === "image" ? "selected" : ""}>图形</option>
                   <option value="number" ${state.fields.materialType === "number" ? "selected" : ""}>数字</option>
                   <option value="letter" ${state.fields.materialType === "letter" ? "selected" : ""}>英文大写字母</option>
                   <option value="chinese" ${state.fields.materialType === "chinese" ? "selected" : ""}>汉字</option>
@@ -2837,9 +2854,10 @@
 
     function renderQuestionStep() {
       const pages = [
-        { title: "材料一：工作记忆", className: "reading-page", content: () => `<article class="page-card"><h4>材料一：工作记忆</h4><p>工作记忆是大脑暂时保存和处理信息的能力，但它的容量有限。它不仅要记住信息，还要不断更新信息。</p><p>比如计算2×4×5×6：先算出2×4=8，并记住8；再算出8×5=40，并记住40，才能继续计算。这个过程中，大脑要不断保存和更新计算结果。如果工作记忆不能正常发挥作用，就很难完成计算。</p><div class="memory-table-wrap"><table class="memory-table" aria-label="工作记忆特点说明"><thead><tr><th>工作记忆特点</th><th>在 N-back 任务中的体现</th></tr></thead><tbody><tr><td>维持</td><td>指个体在工作记忆中持续保存最近呈现的数字信息，以便将其与第 N 个数字进行对比。随着 N 的增加，个体需要在大脑中记忆的数字数量增加，维持信息的时间变长。</td></tr><tr><td>更新</td><td>指个体在每次新数字出现时，动态替换记忆中最旧的数字。随着关卡数的增加，个体需要更新信息的次数增加。</td></tr></tbody></table></div></article>` },
-        { title: "材料二：N-back任务", className: "reading-page", content: () => `<article class="page-card"><h4>材料二：N-back任务</h4><p>N-back是一种常见的工作记忆任务。你需要判断屏幕上现在出现的数字、字母或图形，是否与它前面第N个出现的内容相同。因此，你要一边记住前面的内容，一边不断更新记忆。</p><p>例如，在2-back任务中，数字依次出现：7、5、6、5、8、3……看到6时，要和它前面第2个数字7比较：不同，选择“否”。看到下一个5时，要和它前面第2个数字5比较：相同，选择“是”。</p><button class="btn secondary illustration-trigger" type="button" data-open-image-modal="questionNbackModal">点击查看 N-back 活动示意图</button> <button class="btn illustration-trigger" id="openPracticeBtn" type="button">体验 N-back</button></article>${renderNbackIllustrationModal("questionNbackModal", "N-back活动示意图")}${renderPracticeModal()}` },
+        { title: "材料一：工作记忆", className: "reading-page", content: () => `<article class="page-card"><h4>材料一：工作记忆</h4><p>工作记忆是大脑暂时保存和处理信息的能力，但它的容量有限。它不仅要记住信息，还要不断更新信息。</p><p>比如，当我们需要算 2×4×5×6 这个算式的时候：首先算出2×4＝8，并在大脑中暂时记住8，这就是工作记忆的维持；接着算出8×5＝40，用40替换原来记住的8，这就是工作记忆的更新。随后，大脑继续维持40，并完成40×6＝240的计算。在这个过程中，大脑不断维持和更新计算结果，帮助我们顺利完成整个计算任务。</p><p>简单来说，维持是“记住当前有用的信息”，更新是“用新的有用信息替换旧的信息”。</p></article>` },
+        { title: "材料二：N-back任务", className: "reading-page", content: () => `<article class="page-card"><h4>材料二：N-back任务</h4><p>N-back是一种常见的工作记忆任务。你需要判断屏幕上现在出现的数字、字母或图形，是否与它前面第N个出现的内容相同。因此，你要一边记住前面的内容，一边不断更新记忆。</p><p>例如，在2-back任务中，数字依次出现：7、5、6、5、8、3……看到6时，要和它前面第2个数字7比较：不同，选择“否”。看到下一个5时，要和它前面第2个数字5比较：相同，选择“是”。</p><div class="memory-table-wrap"><table class="memory-table" aria-label="工作记忆特点说明"><thead><tr><th>工作记忆特点</th><th>在 N-back 任务中的体现</th></tr></thead><tbody><tr><td>维持</td><td>指个体在工作记忆中持续保存最近呈现的数字信息，以便将其与第 N 个数字进行对比。随着 N 的增加，个体需要在大脑中记忆的数字数量增加，维持信息的时间变长。</td></tr><tr><td>更新</td><td>指个体在每次新数字出现时，动态替换记忆中最旧的数字。随着关卡数的增加，个体需要更新信息的次数增加。</td></tr></tbody></table></div><button class="btn secondary illustration-trigger" type="button" data-open-image-modal="questionNbackModal">点击查看 N-back 活动示意图</button> <button class="btn illustration-trigger" id="openPracticeBtn" type="button">体验 N-back</button></article>${renderNbackIllustrationModal("questionNbackModal", "N-back活动示意图")}${renderPracticeModal()}` },
         { title: "材料三与材料四：控制变量和头环", className: "reading-page", content: () => `<article class="page-card merged-reading-page"><section class="merged-reading-section"><h4>材料三：控制变量</h4><p>做实验时，除了我们想研究的因素（自变量），还有其他因素可能影响结果。这些其他因素叫作“无关变量”。</p><p>控制变量，就是尽量让这些无关变量保持一致，避免它们影响实验结果。这样，我们才能更清楚地判断：实验结果的变化是不是由自变量引起的。</p></section><section class="merged-reading-section"><h4>材料四：头环</h4><p>头环可以帮助我们观察做N-back任务时，大脑前额叶的活动。它就像一个“脑力探测器”：戴上后，可以收集大脑活动的数据，并在电脑上生成3D脑激活图。</p><p>脑图用颜色显示不同脑区的活动情况。红色、黄色通常表示活动较强；蓝色等冷色表示活动较弱或变化不大。某个区域越红，通常说明它在这项任务中越活跃。</p><p>假如3-back比2-back更难，需要大脑投入更多精力，那么3-back脑图中前额叶的某些区域可能比2-back更红。这就说明，做更难的任务时，这些脑区可能更加活跃。</p><button class="btn secondary illustration-trigger" type="button" data-open-image-modal="headbandGuideModal">点击查看头环工作原理</button></section></article>${renderHeadbandModal()}` },
+        { title: "材料五：如何根据自变量和因变量提出研究问题？", className: "reading-page", content: () => `<article class="page-card"><h4>材料五：如何根据自变量和因变量提出研究问题？</h4><p>在科学探究中，自变量是我们主动改变的因素，因变量是我们想要观察或测量的结果。提出研究问题，就是想知道：当我们改变自变量时，因变量会发生怎样的变化？</p><p>我们可以参考以下句式：</p><ul class="research-question-patterns"><li>【自变量】会影响【因变量】吗？</li><li>不同的【自变量】对【因变量】有什么影响？</li><li>随着【自变量】的变化，【因变量】会发生怎样的变化？</li></ul><p>举个例子：</p><div class="memory-table-wrap"><table class="memory-table research-question-table" aria-label="根据自变量和因变量提出研究问题的示例"><thead><tr><th>自变量</th><th>因变量</th><th>研究问题</th></tr></thead><tbody><tr><td>每天的睡眠时长</td><td>第二天的注意力表现</td><td>睡眠时长会影响第二天的注意力表现吗？</td></tr><tr><td>植物接受光照的时间</td><td>植物的生长速度</td><td>不同的光照时间对植物的生长速度有什么影响？</td></tr><tr><td>单词的重复学习次数</td><td>单词记忆的正确率</td><td>随着重复学习次数的增加，单词记忆的正确率会发生怎样的变化？</td></tr></tbody></table></div><p>现在，请试着将你选择的自变量和因变量联系起来，提出一个自己想要探究的科学问题吧！</p><p>小提示：研究问题不需要提前给出答案，只需要明确你想研究什么因素对什么结果的影响。</p></article>` },
         { title: "提出研究问题", className: "question-form-page", content: () => `<div class="page-card">${renderInquiryScaffold("question")}<div class="page-form-grid"><div class="field"><label>自变量</label><div class="choice-group"><label class="choice"><input type="radio" name="independentVariable" data-field="independentVariable" value="N的大小" ${checked("independentVariable", "N的大小")}>N-back 活动中 N 的大小</label><label class="choice"><input type="radio" name="independentVariable" data-field="independentVariable" value="关卡数量" ${checked("independentVariable", "关卡数量")}>N-back 活动中关卡的数量</label></div></div><div class="field"><label>因变量</label><div class="choice-group"><label class="choice"><input type="checkbox" data-field="dependentMemory" ${state.fields.dependentMemory ? "checked" : ""}>工作记忆表现（N-back 正确率）</label><label class="choice"><input type="checkbox" data-field="dependentBrain" ${state.fields.dependentBrain ? "checked" : ""}>大脑活动水平（前额叶激活水平）</label></div></div></div><div class="field"><label>控制变量</label><div class="choice-group"><label class="choice"><input type="checkbox" data-field="controlContentType" ${state.fields.controlContentType ? "checked" : ""}>N-back 任务中记忆内容的类型</label></div><input type="text" data-field="controlOther" value="${escapeHtml(state.fields.controlOther)}" placeholder="其他控制变量"></div>${renderPairedField("研究问题", `<textarea data-field="researchQuestion" placeholder="写下你自己真正想探究的问题">${escapeHtml(state.fields.researchQuestion)}</textarea>`, renderGroupTextarea("researchQuestion_group"))}</div>` }
       ];
       return renderPagedStep("question", pages);
@@ -2851,8 +2869,8 @@
 
     function renderPlanStep() {
       const pages = [
-        { title: "实验设计说明", className: "plan-intro-page", content: () => `<article class="page-card"><h4>实验设计思考</h4><p>在提出问题和假设之后，我们就要制定研究计划。</p><p>首先请你思考，针对不同的自变量，我们应该如何设计实验呢？</p><p class="plan-drawing-instruction"><strong>请以下图示意图为基础，请在纸上分别画出自变量为N的大小和自变量为关卡数量时的实验示意图。</strong></p><p>提醒：在图中，我们采用的实验材料是【数字】，你也可以使用【图形】【汉字】【字母】作为N-back的材料。请在讨论后与你的组员一起确定你们小组的实验材料吧！</p><button class="btn secondary illustration-trigger" type="button" data-open-image-modal="planNbackModal">点击查看 N-back 活动示意图</button></article>${renderNbackIllustrationModal("planNbackModal", "实验设计示意图")}` },
-        { title: "设置实验参数", content: () => `<div class="page-card"><div class="page-form-grid"><div class="field"><label for="materialType">实验材料类别</label><select id="materialType" data-field="materialType"><option value="image" ${selected("materialType", "image")}>图片</option><option value="number" ${selected("materialType", "number")}>数字</option><option value="letter" ${selected("materialType", "letter")}>英文大写字母</option><option value="chinese" ${selected("materialType", "chinese")}>汉字</option></select></div><div class="field"><label for="experimentDesign">实验设计</label><select id="experimentDesign" data-field="experimentDesign"><option value="N的大小" ${selected("experimentDesign", "N的大小")}>自变量为 N 的大小</option><option value="关卡数量" ${selected("experimentDesign", "关卡数量")}>自变量为关卡数量</option></select></div><div class="field"><label for="stimulusInterval">每个刺激作答时间（秒）</label><input id="stimulusInterval" type="number" min="1" max="5" step="0.5" data-field="stimulusInterval" value="${escapeHtml(state.fields.stimulusInterval || 2)}"></div></div><article class="reading-card"><h4>设计提示</h4><p>如果研究 N 的大小，请保持关卡数量相同；如果研究关卡数量，请保持 N 的大小相同。其他条件尽量保持一致。</p></article></div>` }
+        { title: "实验设计说明", className: "plan-intro-page", content: () => `<article class="page-card"><h4>实验设计思考</h4><p>在提出问题和假设之后，我们就要制定研究计划。</p><p>首先请你思考，针对不同的自变量，我们应该如何设计实验呢？</p><p class="plan-drawing-instruction"><strong>请以下图示意图为基础，请在纸上分别画出自变量为N的大小和自变量为关卡数量时的实验示意图，每个示意图请画出至少三轮哦！</strong></p><ul class="plan-conditions"><li>若选择自变量为N的大小，则需要画出N=2，N=3，N=4三个条件下的示意图，并且需要控制每轮的关卡数量相等。</li><li>若选择自变量为关卡数量，则需要画出关卡数=6，关卡数=8，关卡数=10三个条件下的示意图，并且需要控制N相等。</li></ul><p>提醒：在图中，我们采用的实验材料是【数字】，你也可以使用【图形】【汉字】【字母】作为N-back的材料。</p><p>请在讨论后与你的组员一起确定你们小组的实验材料吧！</p><button class="btn secondary illustration-trigger" type="button" data-open-image-modal="planNbackModal">点击查看 N-back 活动示意图</button></article>${renderNbackIllustrationModal("planNbackModal", "实验设计示意图")}` },
+        { title: "设置实验参数", content: () => `<div class="page-card"><div class="page-form-grid"><div class="field"><label for="materialType">实验材料类别</label><select id="materialType" data-field="materialType"><option value="image" ${selected("materialType", "image")}>图形</option><option value="number" ${selected("materialType", "number")}>数字</option><option value="letter" ${selected("materialType", "letter")}>英文大写字母</option><option value="chinese" ${selected("materialType", "chinese")}>汉字</option></select></div><div class="field"><label for="experimentDesign">实验设计</label><select id="experimentDesign" data-field="experimentDesign"><option value="N的大小" ${selected("experimentDesign", "N的大小")}>自变量为 N 的大小</option><option value="关卡数量" ${selected("experimentDesign", "关卡数量")}>自变量为关卡数量</option></select></div><div class="field"><label for="stimulusInterval">每个刺激作答时间（秒）</label><input id="stimulusInterval" type="number" min="1" max="5" step="0.5" data-field="stimulusInterval" value="${escapeHtml(state.fields.stimulusInterval || 2)}"></div></div><article class="reading-card"><h4>设计提示</h4><p>如果研究 N 的大小，请保持关卡数量相同；如果研究关卡数量，请保持 N 的大小相同。其他条件尽量保持一致。</p></article></div>` }
       ];
       return renderPagedStep("plan", pages);
     }
@@ -2887,7 +2905,7 @@
     function renderRunResultCard(group, index) {
       const run = getRunSummary(group, index);
       const first = run.first;
-      return `<article class="run-result-card"><div class="run-result-head"><h4>第 ${run.number} 次测量 · ${escapeHtml(first.subject || "未命名参与者")}</h4><span class="run-validity ${run.valid ? "" : "is-warning"}">${run.valid ? "测量有效" : "全部应答关卡均漏答"}</span></div><div class="run-meta-grid"><div><span>实验设计</span><b>${escapeHtml(first.mode || state.fields.experimentDesign)}</b></div><div><span>实验材料</span><b>${escapeHtml(first.stimulusType || getMaterialTypeLabel(first.materialType))}</b></div><div><span>实验条件</span><b>${escapeHtml(first.conditionLabel || "--")}</b></div><div><span>作答时间</span><b>${escapeHtml(first.intervalSeconds || state.fields.stimulusInterval)} 秒</b></div><div><span>正确率</span><b>${run.accuracy}%</b></div><div><span>漏答数</span><b>${run.missed}</b></div></div><div class="run-trials"><table><thead><tr><th>关卡</th><th>刺激</th><th>正确答案</th><th>学生答案</th><th>结果</th><th>反应时</th></tr></thead><tbody>${run.records.map((record) => { const type = getRecordType(record); return `<tr><td>${escapeHtml(record.trialNumber)}</td><td>${escapeHtml(record.stimulus)}</td><td>${escapeHtml(record.expected)}</td><td>${escapeHtml(record.response)}</td><td>${type === "observe" ? "观察" : type === "miss" ? "漏答" : record.isCorrect === true || record.isCorrect === "true" ? "正确" : "错误"}</td><td>${record.responseTime ? `${escapeHtml(record.responseTime)}ms` : "--"}</td></tr>`; }).join("")}</tbody></table></div></article>`;
+      return `<article class="run-result-card"><div class="run-result-head"><h4>第 ${run.number} 次测量 · ${escapeHtml(first.subject || "未命名参与者")}</h4><span class="run-validity ${run.valid ? "" : "is-warning"}">${run.valid ? "测量有效" : "全部应答关卡均漏答"}</span></div><div class="run-meta-grid"><div><span>实验设计</span><b>${escapeHtml(first.mode || state.fields.experimentDesign)}</b></div><div><span>实验材料</span><b>${escapeHtml(getMaterialTypeLabel(first.materialType || first.stimulusType))}</b></div><div><span>实验条件</span><b>${escapeHtml(first.conditionLabel || "--")}</b></div><div><span>作答时间</span><b>${escapeHtml(first.intervalSeconds || state.fields.stimulusInterval)} 秒</b></div><div><span>正确率</span><b>${run.accuracy}%</b></div><div><span>漏答数</span><b>${run.missed}</b></div></div><div class="run-trials"><table><thead><tr><th>关卡</th><th>刺激</th><th>正确答案</th><th>学生答案</th><th>结果</th><th>反应时</th></tr></thead><tbody>${run.records.map((record) => { const type = getRecordType(record); return `<tr><td>${escapeHtml(record.trialNumber)}</td><td>${escapeHtml(record.stimulus)}</td><td>${escapeHtml(record.expected)}</td><td>${escapeHtml(record.response)}</td><td>${type === "observe" ? "观察" : type === "miss" ? "漏答" : record.isCorrect === true || record.isCorrect === "true" ? "正确" : "错误"}</td><td>${record.responseTime ? `${escapeHtml(record.responseTime)}ms` : "--"}</td></tr>`; }).join("")}</tbody></table></div></article>`;
     }
 
     function renderEvidenceStep() {
@@ -2896,7 +2914,7 @@
       const pages = [{ title: "N-back 测量准备", className: "evidence-page", content: () => `<div class="evidence-prep page-card"><h4>开始第 ${runNumber} 次测量</h4><p>前 N 关只观察，不需要判断。测量期间请保持专注，并在规定时间内作答。</p><div class="plan-summary"><div><span>实验设计</span><b>${escapeHtml(state.fields.experimentDesign)}</b></div><div><span>实验材料</span><b>${escapeHtml(getMaterialTypeLabel(state.fields.materialType))}</b></div><div><span>每题作答时间</span><b>${escapeHtml(state.fields.stimulusInterval)} 秒</b></div><div><span>测量序号</span><b>第 ${runNumber} 次</b></div></div><div class="evidence-start-grid"><div class="field"><label for="gameSubject">被测试者编号</label><input id="gameSubject" type="text" value="${escapeHtml(state.fields.participantId || state.studentId)}" placeholder="请输入被测试者编号"></div><div class="field"><label for="gameCondition">本轮实验条件</label><select id="gameCondition"></select></div><button class="btn" type="button" id="startGameBtn">开始测量</button></div></div><div class="measurement-focus-shell"><div class="game-area"><div class="stimulus-stage"><div class="stimulus-meta"><span id="gameStatus">准备开始</span><span id="gameHint">快捷键：Y=是，N=否</span></div><div id="stimulus" class="stimulus">N</div><div class="countdown" aria-hidden="true"><div id="countdownFill" class="countdown-fill"></div></div></div><aside class="game-side"><div class="response-grid"><button class="response-btn yes-btn" type="button" id="yesBtn" disabled>是</button><button class="response-btn no-btn" type="button" id="noBtn" disabled>否</button></div></aside></div></div><div id="focusPrep" class="focus-prep" role="dialog" aria-modal="true"><div class="focus-prep-card"><h3>准备开始 N-back 实验</h3><p>页面将切换到低干扰实验界面，并尝试进入浏览器全屏。若浏览器拒绝全屏，实验仍会正常开始。</p><p>每个刺激出现后请在规定时间内作答：按 Y/点击“是”，按 N/点击“否”。超时未作答会记为漏答。</p><button class="btn" type="button" id="confirmStartGameBtn">进入实验</button><button class="btn secondary" type="button" id="cancelStartGameBtn">取消</button></div></div>` }];
       for (let offset = 0; offset < groups.length; offset += 3) {
         const pageGroups = groups.slice(offset, offset + 3);
-        pages.push({ title: `测量结果 ${offset + 1}-${offset + pageGroups.length}`, className: "evidence-results-page", content: () => `<div class="result-page-tools"><button class="btn secondary" type="button" id="newMeasurementBtn">追加测量</button></div><div class="run-results-grid">${pageGroups.map((group, localIndex) => renderRunResultCard(group, offset + localIndex)).join("")}</div>` });
+        pages.push({ title: `测量结果 ${offset + 1}-${offset + pageGroups.length}`, className: "evidence-results-page", content: () => `<div class="run-results-grid">${pageGroups.map((group, localIndex) => renderRunResultCard(group, offset + localIndex)).join("")}</div>` });
       }
       return renderPagedStep("evidence", pages);
     }
@@ -2912,7 +2930,7 @@
     function renderTeamResultTable(summary) {
       const personalResult = getPersonalNbackResult(summary);
       const memberMaterialOptions = (field) => [
-        ["image", "图片"],
+        ["image", "图形"],
         ["number", "数字"],
         ["letter", "英文大写字母"],
         ["chinese", "汉字"]
@@ -3116,17 +3134,17 @@
 
     function getMaterialTypeLabel(type) {
       return {
-        image: "图片",
+        image: "图形",
         number: "数字",
         letter: "英文大写字母",
         chinese: "汉字",
-        图形: "图片",
-        图片: "图片",
+        图形: "图形",
+        图片: "图形",
         数字: "数字",
         字母: "英文大写字母",
         英文大写字母: "英文大写字母",
         汉字: "汉字"
-      }[type] || "图片";
+      }[type] || "图形";
     }
 
     function normalizeMaterialType(fields) {
@@ -3407,6 +3425,11 @@
     }
 
     function showFocusPrep() {
+      const condition = document.getElementById("gameCondition");
+      const previous = getEvidenceRunGroups().at(-1)?.records[0]?.conditionLabel;
+      if (previous && condition.selectedOptions[0]?.textContent === previous && window.confirm("检测到您连续两次选择同一实验条件，是否要切换实验条件？")) {
+        condition.selectedIndex = (condition.selectedIndex + 1) % condition.options.length;
+      }
       const seconds = clampInterval(state.fields.stimulusInterval);
       state.fields.stimulusInterval = seconds;
       saveState();
@@ -3430,6 +3453,9 @@
         ? [15, 20, 25, 30, 35].map((total) => ({ value: `3-${total}`, label: `N=3，关卡数=${total}` }))
         : [2, 3, 4, 5, 6].map((n) => ({ value: `${n}-20`, label: `N=${n}，关卡数=20` }));
       condition.innerHTML = options.map((item) => `<option value="${item.value}">${item.label}</option>`).join("");
+      const previous = getEvidenceRunGroups().at(-1)?.records[0]?.conditionLabel;
+      const previousIndex = options.findIndex((item) => item.label === previous);
+      if (previousIndex >= 0) condition.value = options[(previousIndex + 1) % options.length].value;
     }
 
     function startGame() {
