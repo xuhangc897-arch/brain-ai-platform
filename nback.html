@@ -3427,8 +3427,9 @@
     function showFocusPrep() {
       const condition = document.getElementById("gameCondition");
       const previous = getEvidenceRunGroups().at(-1)?.records[0]?.conditionLabel;
-      if (previous && condition.selectedOptions[0]?.textContent === previous && window.confirm("检测到您连续两次选择同一实验条件，是否要切换实验条件？")) {
-        condition.selectedIndex = (condition.selectedIndex + 1) % condition.options.length;
+      if (previous && condition.selectedOptions[0]?.textContent === previous && !window.confirm("检测到您连续两次选择同一实验条件，是否继续该实验条件？")) {
+        condition.focus();
+        return;
       }
       const seconds = clampInterval(state.fields.stimulusInterval);
       state.fields.stimulusInterval = seconds;

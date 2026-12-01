@@ -153,22 +153,24 @@ assert.deepStrictEqual(nbackConditions("关卡数量").options, [15, 20, 25, 30,
 assert.strictEqual(nbackConditions("N的大小", "N=2，关卡数=20").selected, "3-20", "N-back must preselect the next N condition");
 assert.strictEqual(nbackConditions("关卡数量", "N=3，关卡数=35").selected, "3-15", "N-back must wrap to the first level condition");
 const focusPrepSource = nback.slice(nback.indexOf("function showFocusPrep()"), nback.indexOf("function hideFocusPrep()"));
-function checkRepeatedCondition(acceptSwitch, previousCondition = "N=2，关卡数=20") {
-  const condition = { selectedIndex: 0, options: [{ textContent: "N=2，关卡数=20" }, { textContent: "N=3，关卡数=20" }] };
+function checkRepeatedCondition(acceptContinue, previousCondition = "N=2，关卡数=20") {
+  let focused = false;
+  let prepVisible = false;
+  const condition = { selectedIndex: 0, options: [{ textContent: "N=2，关卡数=20" }, { textContent: "N=3，关卡数=20" }], focus() { focused = true; } };
   Object.defineProperty(condition, "selectedOptions", { get: () => [condition.options[condition.selectedIndex]] });
   let prompts = 0;
   vm.runInNewContext(`${focusPrepSource}\nshowFocusPrep();`, {
-    document: { getElementById: (id) => id === "gameCondition" ? condition : { classList: { add() {} } } },
+    document: { getElementById: (id) => id === "gameCondition" ? condition : { classList: { add() { prepVisible = true; } } } },
     getEvidenceRunGroups: () => [{ records: [{ conditionLabel: previousCondition }] }],
-    window: { confirm: () => { prompts++; return acceptSwitch; } },
+    window: { confirm: () => { prompts++; return acceptContinue; } },
     state: { fields: { stimulusInterval: 2 } }, clampInterval: Number, saveState() {}
   });
-  return { selectedIndex: condition.selectedIndex, prompts };
+  return { selectedIndex: condition.selectedIndex, prompts, focused, prepVisible };
 }
-assert.deepStrictEqual(checkRepeatedCondition(true), { selectedIndex: 1, prompts: 1 }, "accepted repeated-condition warning must switch conditions");
-assert.deepStrictEqual(checkRepeatedCondition(false), { selectedIndex: 0, prompts: 1 }, "declined repeated-condition warning must retain the choice");
-assert.deepStrictEqual(checkRepeatedCondition(true, "N=4，关卡数=20"), { selectedIndex: 0, prompts: 0 }, "different consecutive conditions must not prompt");
-assert(nback.includes('id="newMeasurementBtn">继续测量</button>') && nback.includes('检测到您未完成三轮检测，是否需要进入下一页？') && nback.includes('检测到您连续两次选择同一实验条件，是否要切换实验条件？'), "N-back result navigation and measurement warnings must be present");
+assert.deepStrictEqual(checkRepeatedCondition(true), { selectedIndex: 0, prompts: 1, focused: false, prepVisible: true }, "confirming a repeated condition must continue with that condition");
+assert.deepStrictEqual(checkRepeatedCondition(false), { selectedIndex: 0, prompts: 1, focused: true, prepVisible: false }, "canceling a repeated condition must return focus to the condition selector");
+assert.deepStrictEqual(checkRepeatedCondition(false, "N=4，关卡数=20"), { selectedIndex: 0, prompts: 0, focused: false, prepVisible: true }, "different consecutive conditions must continue without prompting");
+assert(nback.includes('id="newMeasurementBtn">继续测量</button>') && nback.includes('检测到您未完成三轮检测，是否需要进入下一页？') && nback.includes('检测到您连续两次选择同一实验条件，是否继续该实验条件？'), "N-back result navigation and measurement warnings must be present");
 assert(!/survey-items\s*\{\s*grid-template-columns:\s*repeat\(3/.test(nback), "N-back survey questions must not use narrow three-column cards");
 assert(nback.includes("question: 5") && nback.includes('if (stepId === "question") return 4'), "N-back question pagination must contain five pages");
 const nbackQuestion = nback.slice(nback.lastIndexOf("function renderQuestionStep()"), nback.lastIndexOf("function renderHypothesisStep()"));
