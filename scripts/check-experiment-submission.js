@@ -69,6 +69,14 @@ assert.strictEqual(built.reflections.reflection_individual, "R");
 assert.strictEqual(built.aiSummary.usageCount, 1);
 assert.strictEqual(built.knowledgeAssessment.schemaVersion, 2);
 
+const duel = context.BrainExperimentSubmission.build({ experimentId: "duel", submissionId: "duel|s-1|run-1",
+  state: { studentId: "s-1", duelDataVersion: 1, formId: 9, completedRounds: [{ round: 1, trials: [
+    { itemId: "W01", recognitionReactionMs: 456, correctBeforeWithdrawal: true, correctAfterWithdrawal: null }
+  ] }] } });
+assert.strictEqual(duel.submissionId, "duel|s-1|run-1");
+assert.strictEqual(duel.experimentResults.duelDataVersion, 1);
+assert.strictEqual(duel.experimentResults.completedRounds[0].trials[0].recognitionReactionMs, 456);
+
 const screening = context.BrainExperimentSubmission.build({
   experimentId: "screening",
   state: { studentId: "s-1", answers: { q1: 4 }, knowledgePretest: { submitted: true } },
