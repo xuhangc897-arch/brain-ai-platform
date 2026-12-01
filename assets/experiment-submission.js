@@ -229,16 +229,25 @@
     const pending = readOutbox().find((entry) => entry.experimentId === experimentId && entry.studentId === text(session.studentId));
     const submission = pending || buildExperimentSubmission(options);
     if (session.isGuest) return { ok: true, guest: true, submission };
-    if (!pending) enqueue(submission);
+    let localSaveFailed = false;
+    if (!pending) {
+      try { enqueue(submission); }
+      catch (error) { localSaveFailed = true; }
+    }
     const result = await sendSubmission(submission);
     if (result.ok || result.code === "DUPLICATE") {
-      acknowledge(submission.submissionId);
+      try { acknowledge(submission.submissionId); }
+      catch (error) { localSaveFailed = true; }
       notifyAcknowledged(submission, result);
-    } else if (result.retryable === false) acknowledge(submission.submissionId);
+    } else if (result.retryable === false) {
+      try { acknowledge(submission.submissionId); }
+      catch (error) { localSaveFailed = true; }
+    }
     return Object.assign({}, result, {
       submission,
       submissionId: submission.submissionId,
-      queued: readOutbox().some((entry) => entry.submissionId === submission.submissionId)
+      queued: readOutbox().some((entry) => entry.submissionId === submission.submissionId),
+      localSaveFailed
     });
   }
 

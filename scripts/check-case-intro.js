@@ -117,7 +117,10 @@ assert(index.includes('briefingSeenKey = platform.storage.scopedKey("briefing-se
 assert(index.includes('briefingSkip.hidden = localStorage.getItem(briefingSeenKey) !== "true"'), "首次进入卷宗不得跳过剧情。");
 assert(index.includes('briefingSkip.addEventListener("click"') && index.includes('white-space: pre-line'), "卷宗台词必须分行播放并支持再次进入时跳过。");
 assert(duel.includes("button('start', '开始教学')") && duel.includes('.intro-card .actions > .btn:only-child { margin-left:0; }'), "对决教学按钮须位于左下角。");
-assert(duel.includes("['','第一轮','第二轮','第三轮','第四轮'][roundNumber]") && !duel.includes("' · 初次学习'"), "正式对决左上角须直接显示轮次。");
+assert(duel.includes("['','第一轮','第二轮','第三轮'][roundNumber]") && !duel.includes("' · 初次学习'"), "正式对决左上角须直接显示轮次。");
+assert(duel.includes("roundNumber === 3 ? button('finish', '完成任务')") && !duel.includes('makeRound(4,formId)'), "名侦探对决最多三轮正式任务。");
+assert(duel.includes("roundNumber === 0 ? '<dialog id=\"scoring-dialog\">") && duel.includes("button('acknowledge-scoring', '我知道了')"), "积分弹窗只在四题教程中显示。");
+assert(duel.match(/if \(roundNumber === 0\) document\.getElementById\('scoring-dialog'\)\.showModal\(\);/g)?.length === 2, "教程保留和撤回后均须显示积分弹窗。");
 assert(introSource.includes('scopedKey(SEEN_STORAGE_KEY)'), "剧情观看记录必须使用用户作用域存储。");
 assert(introSource.includes("markSeen(activeStory.id)"), "点击开始调查时必须记录已观看案件。");
 assert(introSource.includes("skipButton.hidden = !hasSeen(caseId)"), "首次进入必须隐藏跳过按钮，第二次起才能显示。");

@@ -124,6 +124,18 @@ context.BrainExperimentSubmission.submit({ experimentId: "memory", state, submis
   assert.strictEqual(recovered.queued, false);
   assert.strictEqual(recovered.submissionId, timedOut.submissionId);
   context.fetch = originalFetch;
+  context.localStorage.setItem = () => { throw new Error("Storage quota exceeded"); };
+  let sent = false;
+  context.fetch = async () => {
+    sent = true;
+    return { ok: true, json: async () => ({ ok: false, code: "INVALID_SUBMISSION", retryable: false }) };
+  };
+  const rejected = await context.BrainExperimentSubmission.submit({ experimentId: "duel", submissionId: "duel|s-1|quota-test", state: { studentId: "s-1" } });
+  assert.strictEqual(sent, true, "local storage failure must not block the server request");
+  assert.strictEqual(rejected.code, "INVALID_SUBMISSION");
+  assert.strictEqual(rejected.localSaveFailed, true);
+  assert.strictEqual(rejected.queued, false);
+  context.fetch = originalFetch;
 }).then(() => {
   const saveSource = fs.readFileSync(path.join(__dirname, "..", "cloudfunctions", "saveExperimentSubmission", "index.js"), "utf8");
   const getSource = fs.readFileSync(path.join(__dirname, "..", "cloudfunctions", "getLatestExperimentSubmission", "index.js"), "utf8");

@@ -157,14 +157,15 @@
           submissionId: runId, state: { studentId: studentSession.studentId, duelDataVersion:1, formId,
             startedAt: completedRounds[0]?.startedAt, finishedAt: now(), completedRounds,
             totalPoints, stoppedAfterRound: roundNumber } });
-      } catch (error) { result = { ok:false, queued:false }; }
+      } catch (error) { result = { ok:false, queued:false, code:'SUBMISSION_EXCEPTION' }; }
       stage = 'finished'; render();
       if (result.guest) {
         app.querySelector('.hint').textContent = '访客练习不会生成后台实验记录。';
       } else if (!result.ok) {
-        app.querySelector('.hint').textContent = result.queued
+        const message = result.queued
           ? '记录已暂存在本机，联网后会自动补传。请联系助教。'
           : '记录保存失败，请勿关闭页面，并联系助教。';
+        app.querySelector('.hint').textContent = message + '错误码：' + (result.code || 'UNKNOWN_FAILURE') + (result.localSaveFailed ? '；本机暂存失败' : '');
         if (!result.queued) app.querySelector('.actions').innerHTML = button('retry-save', '重试保存');
       }
     }
@@ -198,7 +199,7 @@
       '</div><div class="likert-labels"><span>非常没把握</span><span>非常有把握</span></div></div>';
     const frame = (title, hint, body, actions = '', counter = '') => {
       document.getElementById('activityInfo').textContent = '活动信息 · ' + (stage === 'intro' ? '准备练习' : stage === 'finished' ? '任务已完成' : roundNumber === 0 ? '四张词卡练习' : '正式任务第 ' + roundNumber + ' 轮') + ' · ' + title;
-      app.innerHTML = '<div class="eyebrow">' + (stage === 'intro' || stage === 'finished' ? '名侦探对决' : roundNumber === 0 ? '四张词卡练习' + (counter ? ' · ' + counter : '') : ['','第一轮','第二轮','第三轮','第四轮'][roundNumber] + (counter ? ' · ' + counter : '')) +
+      app.innerHTML = '<div class="eyebrow">' + (stage === 'intro' || stage === 'finished' ? '名侦探对决' : roundNumber === 0 ? '四张词卡练习' + (counter ? ' · ' + counter : '') : ['','第一轮','第二轮','第三轮'][roundNumber] + (counter ? ' · ' + counter : '')) +
         (stage === 'study' || stage === 'filler' ? '<span class="timer" id="timer">' + (stage === 'study' ? '00:05' : '01:00') + '</span>' : '') + '</div>' +
         '<h1>' + title + '</h1>' + (stage === 'intro' ? '<div class="hint intro-rules">' + hint + '</div>' : '<p class="hint">' + hint + '</p>') + '<div class="body">' + body + '</div><div class="actions">' + actions + '</div>';
       markStage();
@@ -365,13 +366,15 @@
         frame('是否保留这道题的答案？', roundNumber === 0 ? '蓝框是你刚才的选择。保留且答对 +1 分，保留但答错 −3 分；撤回得 0 分。' : '蓝框标出你刚才的选择。',
           optionGrid(trial, null, answers[id].optionId),
           button('withdraw', '撤回答案', 'secondary') + button('keep', '保留答案') +
-            '<dialog id="withdraw-dialog"><p>你是否认为当前答案错误，选择撤回答案？</p><div class="actions">' + button('cancel-withdraw', '取消', 'secondary') + button('confirm-withdraw', '确认撤回') + '</div></dialog>',
+            '<dialog id="withdraw-dialog"><p>你是否认为当前答案错误，选择撤回答案？</p><div class="actions">' + button('cancel-withdraw', '取消', 'secondary') + button('confirm-withdraw', '确认撤回') + '</div></dialog>' +
+            (roundNumber === 0 ? '<dialog id="scoring-dialog"><p>保留且答对 +1 分，保留但答错 −3 分；撤回得 0 分。</p><div class="actions">' + button('acknowledge-scoring', '我知道了') + '</div></dialog>' : ''),
           (index + 1) + ' / ' + current().withdrawalOrder.length);
+        if (roundNumber === 0) document.getElementById('scoring-dialog').addEventListener('cancel', event => event.preventDefault());
       } else if (stage === 'result') {
         frame(roundNumber === 0 ? '练习已完成' : '本轮已完成', roundNumber === 0 ? '练习积分不计入正式成绩。正式任务同样按答对保留 +1、答错保留 −3、撤回 0 分计分。' : '这是本轮最终正确数。',
           '<div class="score"><strong>' + roundResult.correct + ' / ' + current().study.length + '</strong><span>答对题数</span></div>' +
             '<div class="points"><div><span>' + (roundNumber === 0 ? '练习积分' : '本轮积分') + '</span><strong>' + signed(roundResult.points) + '</strong></div>' + (roundNumber === 0 ? '' : '<div><span>累计积分</span><strong>' + signed(totalPoints) + '</strong></div>') + '</div>',
-          roundNumber === 0 ? button('begin-formal', '正式开始') : roundNumber === 4 ? button('finish', '完成任务') : button('finish', '结束任务', 'secondary') + button('continue', '继续下一轮'));
+          roundNumber === 0 ? button('begin-formal', '正式开始') : roundNumber === 3 ? button('finish', '完成任务') : button('finish', '结束任务', 'secondary') + button('continue', '继续下一轮'));
       } else if (stage === 'saving') {
         frame('正在保存实验记录', '请稍候……', '');
       } else {
@@ -389,7 +392,7 @@
       formId = param !== null && Number.isInteger(requested) && requested >= 0 && requested < 8640
         ? requested : crypto.getRandomValues(new Uint32Array(1))[0] % 8640;
       runId = 'duel|' + studentSession.studentId + '|' + now() + '|' + crypto.getRandomValues(new Uint32Array(1))[0];
-      form = { rounds:{0:makeRound(0,formId),1:makeRound(1,formId),2:makeRound(2,formId),3:makeRound(3,formId),4:makeRound(4,formId)} };
+      form = { rounds:{0:makeRound(0,formId),1:makeRound(1,formId),2:makeRound(2,formId),3:makeRound(3,formId)} };
       document.body.classList.add('active');
       roundNumber = 0;
       totalPoints = 0; roundResult = null;
@@ -458,11 +461,17 @@
         const id = current().withdrawalOrder[index];
         answers[id].withdrawn = true;
         answers[id].withdrawalDecision = { choice:'withdraw', reactionMs:reactionMs(), at:now() };
-        advanceWithdrawal(); return;
+        if (roundNumber === 0) document.getElementById('scoring-dialog').showModal();
+        else advanceWithdrawal();
+        return;
       } else if (action === 'keep') {
         const id = current().withdrawalOrder[index];
         answers[id].withdrawn = false;
         answers[id].withdrawalDecision = { choice:'keep', reactionMs:reactionMs(), at:now() };
+        if (roundNumber === 0) document.getElementById('scoring-dialog').showModal();
+        else advanceWithdrawal();
+        return;
+      } else if (action === 'acknowledge-scoring') {
         advanceWithdrawal(); return;
       } else if (action === 'begin-formal' || action === 'continue') {
         target.disabled = true;
