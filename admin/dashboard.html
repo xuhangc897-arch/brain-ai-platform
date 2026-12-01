@@ -1306,7 +1306,7 @@
       if (hasPersonFilter && !matchedIds.length) return [];
       const requests = hasPersonFilter
         ? matchedIds.map((studentId) => ({ ...payload, studentId, studentName: "", className: "", groupName: "", exportAll: true }))
-        : [payload];
+        : [{ ...payload, exportAll: true }];
       const batches = [];
       for (let index = 0; index < requests.length; index += 10) {
         batches.push(...await Promise.all(requests.slice(index, index + 10).map(async (request) => {
@@ -1319,7 +1319,7 @@
       }
       const matched = batches.flat().map(withCurrentProfile).filter((record) => matchesCurrentProfile(record, payload));
       if (hasPersonFilter) matched.sort((left, right) => Date.parse(right.uploadedAt || right.createdAt || 0) - Date.parse(left.uploadedAt || left.createdAt || 0));
-      return payload.exportAll ? matched : matched.slice(0, Number(payload.limit) || 100);
+      return matched;
     }
 
     async function loadRecords() {
@@ -1679,6 +1679,7 @@
     function getRecordDetailCount(record) {
       const data = experimentIntegration.getRecordPayload(record);
       const fullState = experimentIntegration.getRecordState(record);
+      if (record.module === "duel") return (fullState.completedRounds || []).reduce((count, round) => count + (round.trials || []).length, 0);
       if (record.module === "nback") return Array.isArray(fullState.testRuns) ? fullState.testRuns.length : 0;
       if (record.module === "strategies") {
         const attempts = Array.isArray(fullState.attemptHistory) ? fullState.attemptHistory : fullState.records;
@@ -2795,6 +2796,27 @@
       aiChat: buildAiChatStateSheets
     }, buildMemoryStateSheets);
 
+    function buildDuelTrialSheet(sourceRecords) {
+      const rows = sourceRecords.filter((record) => record.module === "duel").flatMap((record) => {
+        const state = record.data?.experimentResults || record.data?.fullState || {};
+        return (state.completedRounds || []).flatMap((round) => (round.trials || []).map((trial) => [
+          record.studentId, record.studentName, record.className, record.groupName, record.recordId,
+          state.formId, round.round, round.practice ? 1 : 0, trial.trialIndex, trial.itemId, trial.word,
+          trial.optionPictureIds?.join("|"), trial.correctOptionId, trial.jol?.value,
+          trial.jol?.events?.at(-1)?.reactionMs, trial.jol?.confirmationReactionMs,
+          trial.restudySelected ? 1 : 0, trial.optionId, trial.recognitionReactionMs,
+          trial.recognitionConfirmationReactionMs, trial.confidence,
+          trial.confidenceEvents?.at(-1)?.reactionMs, trial.withdrawn ? "撤回" : "保留",
+          trial.withdrawalDecision?.reactionMs, trial.correctBeforeWithdrawal ? 1 : 0,
+          trial.correctAfterWithdrawal == null ? "" : trial.correctAfterWithdrawal ? 1 : 0,
+          trial.score, trial.recognitionConfirmedAt, trial.withdrawalDecision?.at,
+          JSON.stringify(trial.choiceEvents || []), JSON.stringify(trial.confidenceEvents || []),
+          JSON.stringify(trial.jol?.events || []), JSON.stringify(round.restudyEvents || [])
+        ]));
+      });
+      return rows.length ? [["名侦探对决逐题数据", [["学号", "姓名", "班级", "小组", "记录ID", "题本ID", "轮次", "练习(1/0)", "题序", "词卡ID", "词语", "选项ID顺序", "正确图片ID", "预判信心(1-7)", "预判信心反应时ms", "预判确认反应时ms", "选择重学(1/0)", "回忆图片ID", "回忆首次选择反应时ms", "回忆确认反应时ms", "回忆信心(1-7)", "回忆信心反应时ms", "答案处理", "撤回或保留反应时ms", "撤回前正确(1/0)", "撤回后正确(1/0,空=撤回)", "得分", "回忆确认时间", "撤回或保留时间", "回忆选择事件JSON", "回忆信心事件JSON", "预判信心事件JSON", "重学选择事件JSON"], ...rows]]] : [];
+    }
+
     async function exportExcel() {
       setStatus("正在生成完整导出...");
 
@@ -2817,6 +2839,7 @@
           }
         }
         const detailSheets = latestStateRecords.flatMap((record) => {
+          if (record.module === "duel") return [];
           const recordSheets = stateSheetDispatcher.dispatch(record.module, record);
           return record.sourceCollection === "experiment_submissions"
             ? recordSheets.filter(([name]) => !String(name).includes("localStorage原始数据"))
@@ -2824,7 +2847,7 @@
         });
         const strategyAttemptHistory = collectStrategyAttemptHistory(latestStateRecords, cloudAttemptRecords);
         const attemptSheets = strategyAttemptHistory.length ? [buildStrategyAttemptHistorySheet(strategyAttemptHistory)] : [];
-        sheets = [buildOverviewSheet(exportSourceRecords), ...buildKnowledgeComparisonSheets(exportSourceRecords), ...detailSheets, ...attemptSheets,
+        sheets = [buildOverviewSheet(exportSourceRecords), ...buildDuelTrialSheet(exportSourceRecords), ...buildKnowledgeComparisonSheets(exportSourceRecords), ...detailSheets, ...attemptSheets,
           ["提交数据（当前账号资料）", [["学号", "姓名", "模块", "记录ID", "提交时间", "完整JSON"], ...exportSourceRecords.map((record) => [record.studentId, record.studentName, getModuleLabel(record.module), record.recordId, formatDate(record.createdAt), JSON.stringify(record.data || record.payload || {})])]]];
         if (isAiChatExport) {
           const response = await window.app.callFunction({ name: "getAiChatRecordsAdmin", data: { ...buildQueryPayload("submission"), action: "promptEvents" } });

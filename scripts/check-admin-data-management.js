@@ -183,6 +183,7 @@ function baseData() {
   Object.assign(mock.stores.experimentRecords.get("legacy-good"), { studentId: "001", studentName: "王同学", className: "一班", groupName: "1组" });
   const legacyRecordsAdmin = load("cloudfunctions/getExperimentRecords/index.js", mock.sdk);
   assert.strictEqual((await legacyRecordsAdmin.main({ studentId: "00" })).records.length, 1);
+  assert.strictEqual((await legacyRecordsAdmin.main({ exportAll: true })).records.length, 2);
   const deleteRecord = load("cloudfunctions/deleteExperimentRecordAdmin/index.js", mock.sdk);
   assert.strictEqual((await deleteRecord.main({ sourceCollection: "student_memories", recordId: "x" })).code, "INVALID_COLLECTION");
   assert.strictEqual((await deleteRecord.main({ sourceCollection: "experimentRecords", recordId: "legacy-ai" })).code, "NOT_FORMAL_SUBMISSION");
@@ -253,6 +254,28 @@ function baseData() {
   assert.strictEqual(linkedRecords[0].data.fullState.studentName, "新姓名");
   assert.strictEqual(linkedRecords[0].data.fullState.groupName, "2组");
   assert.strictEqual(oldRecord.studentName, "旧姓名");
+  const allRecordsPage = { studentProfiles: new Map(), window: { app: { async callFunction({ data }) {
+    assert.strictEqual(data.exportAll, true);
+    return { result: { ok: true, records: Array.from({ length: 105 }, (_, index) => ({ studentId: String(index) })) } };
+  } } } };
+  vm.createContext(allRecordsPage);
+  const allRecords = vm.runInContext(`${recordQueryCode}\nfetchRecords`, allRecordsPage);
+  assert.strictEqual((await allRecords({ module: "duel", recordType: "submission", studentId: "", studentName: "", className: "", groupName: "", limit: 100 })).length, 105);
+  const duelSheetCode = dashboardSource.slice(dashboardSource.indexOf("    function buildDuelTrialSheet("), dashboardSource.indexOf("    async function exportExcel()"));
+  const duelSheet = vm.runInNewContext(`${duelSheetCode}\nbuildDuelTrialSheet`, {});
+  const duelRows = duelSheet([{ module: "duel", studentId: "105", recordId: "run-1", data: { experimentResults: {
+    formId: 9, completedRounds: [{ round: 1, practice: false, restudyEvents: [], trials: [
+      { trialIndex: 1, itemId: "W01", jol: { value: 6, events: [{ reactionMs: 123 }], confirmationReactionMs: 150 },
+        recognitionReactionMs: 456, confidenceEvents: [{ reactionMs: 789 }], withdrawn: true,
+        correctBeforeWithdrawal: true, correctAfterWithdrawal: null, score: 0, withdrawalDecision: { reactionMs: 345 } }
+    ] }] } } }])[0][1];
+  assert.strictEqual(duelRows.length, 2);
+  assert.strictEqual(duelRows[1][14], 123);
+  assert.strictEqual(duelRows[1][18], 456);
+  assert.strictEqual(duelRows[1][21], 789);
+  assert.strictEqual(duelRows[1][22], "撤回");
+  assert.strictEqual(duelRows[1][24], 1);
+  assert.strictEqual(duelRows[1][25], "");
 
   const cloudbaseConfig = JSON.parse(fs.readFileSync(path.join(root, "cloudbase.json"), "utf8"));
   const configuredFunctions = new Set(cloudbaseConfig.functions.map((item) => item.name));
