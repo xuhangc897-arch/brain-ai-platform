@@ -188,7 +188,7 @@ teacherWindow.BrainCloudBaseLoader.load().then(async () => {
       const state = { currentStep: 0, maxUnlockedStep: 0 };
       let saves = 0;
       const context = {
-        state, steps: [{ id: "question" }, { id: "hypothesis" }],
+        state, session: null, steps: [{ id: "question" }, { id: "hypothesis" }],
         validateStep: () => true, isDeveloperMode: () => false,
         saveState: () => { saves += 1; }, renderApp() {}, showStepMessage() {},
         window: { isGuestSession: () => true, confirmGuestNextStep: async () => confirmed, LearningBehaviorTracker: { markStageSubmitted() {} } }
@@ -200,7 +200,7 @@ teacherWindow.BrainCloudBaseLoader.load().then(async () => {
       const jumpState = { currentStep: 0, maxUnlockedStep: 1 };
       let jumpSaves = 0;
       const jumpContext = {
-        state: jumpState, clampStepIndex: (step) => step, isDeveloperMode: () => false,
+        state: jumpState, session: null, steps: context.steps, clampStepIndex: (step) => step, isDeveloperMode: () => false,
         preparePagedInputLifecycle() {}, saveState: () => { jumpSaves += 1; },
         renderApp() {}, showStepMessage() {},
         window: { isGuestSession: () => true, confirmGuestNextStep: async () => confirmed }
@@ -211,7 +211,7 @@ teacherWindow.BrainCloudBaseLoader.load().then(async () => {
     }
     const studentState = { currentStep: 0, maxUnlockedStep: 0 };
     const studentContext = {
-      state: studentState, steps: [{ id: "question" }, { id: "hypothesis" }],
+      state: studentState, session: null, steps: [{ id: "question" }, { id: "hypothesis" }],
       validateStep: () => true, isDeveloperMode: () => false,
       saveState() {}, renderApp() {}, showStepMessage() {},
       window: { isGuestSession: () => false, confirmGuestNextStep: () => { throw new Error("学生不应看到游客弹窗"); }, LearningBehaviorTracker: { markStageSubmitted() {} } }

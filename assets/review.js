@@ -767,6 +767,11 @@
       const material = item.materialType || "";
       const score = item.averageScore;
       const accuracy = item.averageAccuracy;
+      const difference = [
+        hasText(item.averageScoreDifference) ? `平均得分差${safe(item.averageScoreDifference)}分` : "",
+        hasText(item.averageAccuracyDifference) ? `平均正确率差${safe(item.averageAccuracyDifference)}个百分点` : ""
+      ].filter(Boolean).join("，");
+      if (difference) return `组员${index}：编号${safe(memberId)}，干扰因素${safe(factor)}，实验材料${safe(material)}，${difference}`;
       if (hasText(memberId) || hasText(factor) || hasText(material) || hasText(score) || hasText(accuracy)) {
         return `组员${index}：编号${safe(memberId)}，干扰因素${safe(factor)}，实验材料${safe(material)}，平均得分${safe(score)}，平均正确率${safe(accuracy)}%`;
       }

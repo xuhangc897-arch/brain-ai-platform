@@ -20,29 +20,75 @@ assert(!sliceBetween("const defaultState =", "let state = loadState()").includes
 assert(source.includes('window.setTimeout(finish, 150)'), "page transition must use 150ms timing");
 assert(source.includes('prefers-reduced-motion: reduce'), "reduced-motion support is required");
 assert(source.includes('question: renderPagedQuestionStep'), "question step must use pagination");
-assert(source.includes("question: 4"), "question pagination must contain four pages after removing the inquiry cases");
+assert(source.includes("question: 3"), "question pagination must contain three pages after merging reading and classification");
 const question = sliceBetween("function renderPagedQuestionStep()", "function renderQuestionStep()");
 assert(question.includes('className: "question-page-material"') && question.includes("question-materials-combined"), "the two reading materials must share one page");
-for (const title of ["材料一", "材料二"]) {
-  assert(question.includes(`<h4>${title}</h4>`), `reading card must show only ${title}`);
+for (const title of ["材料一：记忆材料的顺序", "材料二：记忆材料的相似性"]) {
+  assert(question.includes(`<h4>${title}</h4>`), `reading card must show ${title}`);
 }
 assert(!question.includes("<h4>材料三</h4>") && !question.includes("情绪会影响"), "emotion must not appear in the active reading materials");
 assert((question.match(/className: "question-page-material"/g) || []).length === 1, "reading materials must not render as separate pages");
 assert(!question.includes('title: "科学探究案例"') && !question.includes("renderInquiryCases()"), "question pagination must not contain an inquiry-cases page");
 assert(question.lastIndexOf('renderInquiryScaffold("question")') > question.indexOf('title: "提出研究问题"'), "research-question prompts must appear at the bottom of the final question page");
-assert(source.includes(".question-materials-combined .reading-card p { font-size: 18px; line-height: 1.8; }"), "combined reading material text must use the shared reading font and line spacing");
+const materialExamples = sliceBetween("const MATERIAL_EXAMPLES =", "const defaultState =");
+const materialChecks = sliceBetween("function getMaterialExampleError()", "function renderPagedQuestionStep()");
+const materialFields = {};
+const buttons = { stepNextPage: {}, materialExampleFeedback: { textContent: "" } };
+let materialSaves = 0;
+const pageChanges = [];
+const questionContext = {
+  state: { fields: materialFields, currentStep: 0, maxUnlockedStep: 0 },
+  escapeHtml: String,
+  selected: (field, value) => materialFields[field] === value ? "selected" : "",
+  saveState: () => { materialSaves += 1; },
+  renderPagedStep: (_, pages) => pages,
+  getStepPageCount: () => 3,
+  getStepPageIndex: () => 1,
+  changeStepPage: (...args) => pageChanges.push(args),
+  document: { getElementById: (id) => buttons[id] },
+  isDeveloperMode: () => false,
+  isSurveyStepComplete: () => true,
+  hasText: Boolean
+};
+buttons.stepNextPage.addEventListener = (_, listener) => { buttons.stepNextPage.click = listener; };
+const questionNavigation = sliceBetween("function bindPagedStepEvents(stepId)", "function getMaterialExampleError()");
+vm.runInNewContext(`${materialExamples}\n${materialChecks}\n${question}\n${questionNavigation}\n${sliceBetween("function validateStep(stepId)", "function renderProgress()")}`, questionContext);
+const questionPages = vm.runInNewContext('renderPagedQuestionStep()', questionContext);
+assert.deepStrictEqual(Array.from(questionPages, (page) => page.title), ["生活中的长时记忆干扰", "阅读材料：长时记忆的两种干扰因素", "提出研究问题"]);
+assert.strictEqual(questionPages[1].nextLabel, "确定");
+const materialHtml = questionPages[1].content();
+assert.strictEqual(new Set(Array.from(materialHtml.matchAll(/<select data-field="([^"]+)"/g), (match) => match[1])).size, 6);
+assert.strictEqual(questionPages[1].content(), materialHtml, "re-rendering must keep the same example order");
+assert.strictEqual(materialSaves, 1, "example order must be saved when generated");
+vm.runInNewContext('bindPagedStepEvents("question")', questionContext);
+buttons.stepNextPage.click();
+assert.match(buttons.materialExampleFeedback.textContent, /先为六个例子/);
+assert.deepStrictEqual(pageChanges, []);
+Object.assign(materialFields, {
+  materialExamplePhone: "前摄干扰",
+  materialExamplePoems: "倒摄干扰",
+  materialExampleExercise: "倒摄干扰",
+  materialExampleEnglish: "相似性",
+  materialExampleCharacters: "相似性",
+  materialExampleLunch: "倒摄干扰",
+  questionFactor: "材料相似性"
+});
+buttons.stepNextPage.click();
+assert.match(buttons.materialExampleFeedback.textContent, /判断有误/);
+assert.deepStrictEqual(pageChanges, []);
+assert.strictEqual(vm.runInNewContext('validateStep("question")', questionContext), false);
+materialFields.materialExampleLunch = "相似性";
+assert.match(questionPages[1].content(), /value="相似性" selected/);
+buttons.stepNextPage.click();
+assert.deepStrictEqual(pageChanges, [["question", 2, 3]]);
+assert.strictEqual(vm.runInNewContext('validateStep("question")', questionContext), true);
+questionContext.state.fields = { questionFactor: "材料相似性", materialFactors: "历史填写内容" };
+questionContext.state.maxUnlockedStep = 1;
+assert.strictEqual(vm.runInNewContext('validateStep("question")', questionContext), true, "existing stage unlocks must remain available");
 assert(source.includes('plan: renderPagedPlanStep'), "plan step must use pagination");
 assert(source.includes('evidence: renderPagedEvidenceStep'), "evidence step must use pagination");
 
 const plan = sliceBetween("function renderPagedPlanStep()", "function renderPlanStep()");
-const order = ["实验材料一：倒摄干扰", "实验材料二：相似性干扰", "实验材料三：头环使用说明", "变量设计", "实验计划"];
-let previousIndex = -1;
-order.forEach((label) => {
-  const index = plan.indexOf(label);
-  assert(index > previousIndex, `plan page order is incorrect at: ${label}`);
-  previousIndex = index;
-});
-assert(!plan.includes("第一轮") && !plan.includes("第二轮"), "plan flow must not expose round sorting sections");
 assert(plan.includes("探究新学习内容是否会干扰旧知识的记忆。两种条件需要保持记忆材料难度与测试方式一致。") && plan.includes("如果两种条件得分差别不大，可以检查材料难度和干扰强度是否合适。"), "first material page wording must remain unchanged");
 assert(!plan.includes("情绪干扰") && !plan.includes('data-field="emotionCondition"'), "emotion plan page and control must be removed");
 assert(plan.includes('data-plan-variable="${kind}"') && plan.includes('data-plan-variable="controlOther"'), "variable design must use choices and an other field");
@@ -50,24 +96,41 @@ assert(!plan.includes('data-field="independentVariablePlan"') && !plan.includes(
 assert(!plan.includes("interferenceStagePlan") && !plan.includes("请补充干扰阶段参与者需要做的事情"), "removed interference-stage prompt must not render");
 assert(!plan.includes("参与者编号") && !plan.includes("固定材料条件数"), "removed plan parameters must not render");
 assert(source.includes("plan: 5"), "plan pagination must contain five pages");
-assert(source.includes('return 3;') && source.includes('return 4;'), "plan incomplete navigation must target the revised pages");
+assert(source.includes('if (!hasCompletePlanVariables()) return 0;') && source.includes('setStepPageIndex("plan", 0);'), "plan corrections must return to variable design on the first page");
 assert(source.includes('const PLAN_FACTORS = ["倒摄干扰", "材料相似性"]'), "only two factors may be chosen for new runs");
 assert(source.includes('buildRound(1, "休息条件"') && source.includes('buildRound(2, "倒摄干扰条件"'), "retroactive rounds must retain rest then new-material interference");
 assert(source.includes('buildRound(1, "低相似干扰"') && source.includes('buildRound(2, "高相似干扰"'), "similarity rounds must retain low then high similarity interference");
 assert(source.includes('if (!PLAN_FACTORS.includes(state.fields.factor)'), "legacy emotion drafts must not start a new emotion run");
 const planConstants = sliceBetween("const PLAN_FACTORS =", "const defaultState =");
-const materialChoice = sliceBetween("function renderMaterialChoiceField()", "function renderPagedPlanStep()");
-const planFields = { factor: "倒摄干扰", materialChoice: "letters", independentVariablePlan: "", dependentVariablePlan: "", controlVariablePlan: "", difficulty: "medium", memorySeconds: 60, restSeconds: 30, interferenceSeconds: 30 };
-const planPages = vm.runInNewContext(`${planConstants}\n${materialChoice}\n${plan}\nrenderPagedPlanStep()`, {
+const materialChoice = sliceBetween("function renderMaterialChoiceField()", "function renderPlanFlow()");
+const planFlowSource = sliceBetween("function renderPlanFlow()", "function renderPagedPlanStep()");
+const planFields = { factor: "倒摄干扰", materialChoice: "letters", independentVariablePlan: "倒摄干扰", dependentVariablePlan: "", controlVariablePlan: "", difficulty: "medium", memorySeconds: 60, restSeconds: 30, interferenceSeconds: 30 };
+const planContext = {
   state: { fields: planFields },
+  planFlow: null,
+  chooseRandom: (orders) => orders[0],
   escapeHtml: String,
   selected: () => "",
   getSelectedMaterialChoice: () => ({ value: "letters" }),
   renderPagedStep: (_, pages) => pages
-});
-assert.strictEqual(planPages.length, 5, "plan must render five pages");
-assert(planPages[0].content().includes("安静休息，不学习新材料") && planPages[1].content().includes("相似度较低的干扰材料"), "two material pages must keep their distinct round designs");
-assert(planPages[3].content().includes('type="radio"') && planPages[3].content().includes('type="checkbox"') && planPages[3].content().includes('placeholder="其他控制变量"'), "variable page must render choice and fill-in inputs");
+};
+vm.runInNewContext(`${planConstants}\n${materialChoice}\n${planFlowSource}\n${plan}`, planContext);
+const planPages = vm.runInNewContext('renderPagedPlanStep()', planContext);
+assert.deepStrictEqual(Array.from(planPages, (page) => page.title), ["变量设计", "实验材料一：倒摄干扰", "实验材料三：头环使用说明", "实验流程确认", "实验计划"]);
+assert(planPages[1].content().includes("安静休息，不学习新材料"), "retroactive material must retain its original conditions");
+assert(planPages[0].content().includes('type="radio"') && planPages[0].content().includes('type="checkbox"') && planPages[0].content().includes('placeholder="其他控制变量"'), "variable page must render choice and fill-in inputs");
+const retroactiveFlow = planPages[3].content();
+assert(retroactiveFlow.includes("休息条件") && retroactiveFlow.includes("倒摄干扰条件") && !retroactiveFlow.includes("高相似条件"));
+assert(planContext.planFlow.orders.every((order) => order.slice().sort().join() === "0,1,2" && order.join() !== "0,1,2"), "both exercises must start unsolved");
+assert.strictEqual(planPages[3].content(), retroactiveFlow, "revisiting must retain the current order");
+assert(!Object.keys(planFields).some((field) => field.startsWith("planFlow")), "exercise state must stay outside the saved plan fields");
+planFields.independentVariablePlan = "材料相似性";
+planContext.planFlow = null;
+const similarityPages = vm.runInNewContext('renderPagedPlanStep()', planContext);
+assert.strictEqual(similarityPages[1].title, "实验材料二：相似性干扰");
+assert(similarityPages[1].content().includes("相似度较低的干扰材料"));
+const similarityFlow = similarityPages[3].content();
+assert(similarityFlow.includes("低相似条件") && similarityFlow.includes("高相似条件") && !similarityFlow.includes("休息条件"));
 assert(!planPages[4].content().includes('data-field="factor"') && !planPages[4].content().includes('data-field="emotionCondition"'), "parameter page must not repeat factor or emotion controls");
 assert(planPages[4].content().includes('data-field="materialChoice"') && planPages[4].content().includes('id="openMaterialGuide"'), "parameter page must offer material selection and examples");
 const materialBuilders = sliceBetween("const MATERIAL_VARIANT_COUNT =", "const defaultState =");
@@ -82,12 +145,19 @@ assert.strictEqual(vm.runInNewContext('getSelectedDifficultySet().rounds[0].vari
 assert.strictEqual(vm.runInNewContext('getSelectedDifficultySet().rounds[1].variants[0].interference.every((item) => SIMILARITY_CATEGORY_BANKS[1].items.includes(item))', materialContext), true);
 assert.strictEqual(vm.runInNewContext('PLAN_MATERIAL_OPTIONS["倒摄干扰"].length', materialContext), 1);
 assert.strictEqual(vm.runInNewContext('PLAN_MATERIAL_OPTIONS["材料相似性"].length', materialContext), 1);
+vm.runInNewContext(sliceBetween("function splitRecordedItems(value)", "function renderMaterialItems(items)"), materialContext);
+const initialPair = vm.runInNewContext('selectEvidenceMaterials(getSelectedDifficultySet(), "qa")', materialContext);
+materialContext.state.records = initialPair.map((round) => ({ ...round, participant: "qa", ...materialContext.state.fields }));
+const nextPair = vm.runInNewContext('selectEvidenceMaterials(getSelectedDifficultySet(), "qa")', materialContext);
+assert.strictEqual(nextPair.length, 2, "same-difficulty measurements must still contain both conditions");
+assert(nextPair.every((round, index) => round.memoryItems.join() !== initialPair[index].memoryItems.join()), "same-difficulty repeats must use an unused pair while available");
 assert(materialChoice.includes("六类高频双字具体名词") && !materialChoice.includes("混合类别词语："), "材料说明必须对应当前题库。");
 const planVariableSource = sliceBetween("function updatePlanVariable(element)", "function bindOtherMemberInputs()");
 const variableFields = { factor: "倒摄干扰", independentVariablePlan: "", dependentVariablePlan: "", controlVariablePlan: "", emotionCondition: "中性" };
 let savedPlan = 0;
 const variableContext = {
   state: { fields: variableFields },
+  planFlow: { results: [true, true] },
   PLAN_MATERIAL_OPTIONS: { "材料相似性": [{ value: "mixed" }] },
   main: {
     querySelectorAll: (selector) => selector.includes('"dependent"') ? [{ value: "记忆表现（得分与正确率）" }] : [{ value: "测试方式" }],
@@ -102,11 +172,12 @@ assert.strictEqual(variableFields.factor, "材料相似性");
 assert.strictEqual(variableFields.independentVariablePlan, "材料相似性");
 assert.strictEqual(variableFields.materialChoice, "mixed");
 assert.strictEqual(variableFields.emotionCondition, "");
+assert.strictEqual(variableContext.planFlow, null, "changing the independent variable must discard the exercise state");
 vm.runInNewContext('updatePlanVariable({ dataset: { planVariable: "controlOther" } })', variableContext);
 assert.strictEqual(variableFields.dependentVariablePlan, "记忆表现（得分与正确率）");
 assert.strictEqual(variableFields.controlVariablePlan, "测试方式、同一教室");
 assert.strictEqual(savedPlan, 2, "variable answers must be saved as they change");
-const planValidationSource = sliceBetween("function validateStep(stepId)", "function renderProgress()");
+const planValidationSource = sliceBetween("function hasCompletePlanVariables()", "function renderProgress()");
 const validationFields = { ...planFields, factor: "材料相似性", independentVariablePlan: "材料相似性", dependentVariablePlan: "记忆表现（得分与正确率）", controlVariablePlan: "测试方式" };
 const validationContext = { state: { fields: validationFields }, PLAN_FACTORS: ["倒摄干扰", "材料相似性"], isDeveloperMode: () => false, isSurveyStepComplete: () => true, hasText: (value) => String(value || "").trim().length > 0, hasValidNumber: (value, min, max) => value !== "" && Number(value) >= min && Number(value) <= max };
 vm.runInNewContext(planValidationSource, validationContext);
@@ -160,10 +231,37 @@ assert(reflection.includes("renderPairedField(title") && reflection.includes("re
 
 const evidence = sliceBetween("function renderEvidenceSetup()", "function renderEvidenceStep()");
 assert(evidence.includes("readonly-plan-grid"), "evidence setup must display read-only plan values");
-assert(evidence.includes("自动测量序号"), "evidence setup must show an automatic run number");
+assert(evidence.includes("下一大轮") && evidence.includes("第 ${getNextEvidenceRunNumber()} 大轮"), "evidence setup must show an automatic measurement number");
 assert(evidence.includes("返回制定计划修改"), "evidence setup must link back to the plan");
 assert(!evidence.includes("roundSelect") && !evidence.includes("participantInput") && !evidence.includes("emotionConditionSelect"), "evidence setup must not duplicate editable plan controls");
 assert(source.includes("getEvidenceRunGroups") && source.includes("getEvidencePageSize") && source.includes("groups.slice(index, index + pageSize)"), "evidence results must be grouped and paged at no more than three per page");
+const pairedEvidence = sliceBetween("function getEvidenceRunGroups()", "function getEvidencePageSize()");
+const evidenceDifferences = sliceBetween("function summarizeEvidenceDifferences(runs)", "function renderPagedAnalysisStep()");
+const record = { participant: "qa", factor: "倒摄干扰", difficulty: "easy", materialType: "无意义三字母串", materialChoice: "letters", fullScore: 4 };
+const evidenceContext = {
+  state: { studentId: "qa", fields: { factor: record.factor }, records: [
+    { ...record, runId: "legacy-a", round: 1, score: 4 },
+    { ...record, runId: "legacy-b", round: 2, score: 0 },
+    { ...record, measurementId: "paired", round: 2, score: 3, accuracy: 75 },
+    { ...record, measurementId: "paired", round: 1, score: 1, accuracy: 25 },
+    { ...record, measurementId: "incomplete", round: 1, score: 1 },
+    { ...record, measurementId: "other-difficulty", round: 1, difficulty: "medium", fullScore: 6, score: 4 },
+    { ...record, measurementId: "other-difficulty", round: 2, difficulty: "medium", fullScore: 6, score: 3 }
+  ] },
+  hasText: (value) => String(value ?? "").trim().length > 0,
+  escapeHtml: String
+};
+vm.runInNewContext(`${pairedEvidence}\n${evidenceDifferences}`, evidenceContext);
+assert.strictEqual(vm.runInNewContext('countEvidenceRuns()', evidenceContext), 2, "two difficulties count as two complete measurements, with legacy and unpaired records excluded");
+assert.deepStrictEqual(Array.from(vm.runInNewContext('getEvidenceRunGroups().filter((group) => group.number).map((group) => formatEvidenceDifference(group.accuracyDifference))', evidenceContext)), ["-50", "+16.7"]);
+assert.strictEqual(vm.runInNewContext('summarizeEvidenceDifferences(getEvidenceRunGroups().filter((group) => group.number)).length', evidenceContext), 2, "rounds are summarized separately by difficulty");
+assert(source.includes("const BETWEEN_CONDITIONS_SECONDS = 30;") && source.includes('runPhase("betweenConditions")'), "first recall must start the fixed rest before the second condition");
+assert(source.includes("state.records = [...previousRecords, session.firstRecord, record]"), "both condition records must be committed together");
+const judgmentSource = sliceBetween("function renderConclusionJudgment(field)", "function renderPagedConclusionStep()");
+vm.runInNewContext(`${judgmentSource}\n${sliceBetween("function renderOptionList(options", "function getInterferenceFactorOptions(")}`, evidenceContext);
+assert.match(vm.runInNewContext('renderConclusionJudgment("support")', evidenceContext), /value="" selected>未判断/);
+evidenceContext.state.fields.support = "不确定";
+assert.match(vm.runInNewContext('renderConclusionJudgment("support")', evidenceContext), /value="不确定" selected>不确定/);
 
 for (const field of ["interferenceFactor", "flowRound1", "flowRound2", "interferenceStagePlan"]) {
   assert(source.includes(field), `legacy compatibility field missing: ${field}`);
