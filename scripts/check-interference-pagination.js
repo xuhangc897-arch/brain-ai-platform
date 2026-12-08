@@ -101,7 +101,7 @@ assert(source.includes('const PLAN_FACTORS = ["倒摄干扰", "材料相似性"]
 assert(source.includes('buildRound(1, "休息条件"') && source.includes('buildRound(2, "倒摄干扰条件"'), "retroactive rounds must retain rest then new-material interference");
 assert(source.includes('buildRound(1, "低相似干扰"') && source.includes('buildRound(2, "高相似干扰"'), "similarity rounds must retain low then high similarity interference");
 assert(source.includes('if (!PLAN_FACTORS.includes(state.fields.factor)'), "legacy emotion drafts must not start a new emotion run");
-const planConstants = sliceBetween("const PLAN_FACTORS =", "const defaultState =");
+const materialBuilders = sliceBetween("const MATERIAL_VARIANT_COUNT =", "const defaultState =");
 const materialChoice = sliceBetween("function renderMaterialChoiceField()", "function renderPlanFlow()");
 const planFlowSource = sliceBetween("function renderPlanFlow()", "function renderPagedPlanStep()");
 const planFields = { factor: "倒摄干扰", materialChoice: "letters", independentVariablePlan: "倒摄干扰", dependentVariablePlan: "", controlVariablePlan: "", difficulty: "medium", memorySeconds: 60, restSeconds: 30, interferenceSeconds: 30 };
@@ -109,12 +109,13 @@ const planContext = {
   state: { fields: planFields },
   planFlow: null,
   chooseRandom: (orders) => orders[0],
+  EXTERNAL_EMOTION_VIDEOS: {},
   escapeHtml: String,
   selected: () => "",
   getSelectedMaterialChoice: () => ({ value: "letters" }),
   renderPagedStep: (_, pages) => pages
 };
-vm.runInNewContext(`${planConstants}\n${materialChoice}\n${planFlowSource}\n${plan}`, planContext);
+vm.runInNewContext(`${materialBuilders}\n${materialChoice}\n${planFlowSource}\n${plan}`, planContext);
 const planPages = vm.runInNewContext('renderPagedPlanStep()', planContext);
 assert.deepStrictEqual(Array.from(planPages, (page) => page.title), ["变量设计", "实验材料一：倒摄干扰", "实验材料三：头环使用说明", "实验流程确认", "实验计划"]);
 assert(planPages[1].content().includes("安静休息，不学习新材料"), "retroactive material must retain its original conditions");
@@ -133,25 +134,61 @@ const similarityFlow = similarityPages[3].content();
 assert(similarityFlow.includes("低相似条件") && similarityFlow.includes("高相似条件") && !similarityFlow.includes("休息条件"));
 assert(!planPages[4].content().includes('data-field="factor"') && !planPages[4].content().includes('data-field="emotionCondition"'), "parameter page must not repeat factor or emotion controls");
 assert(planPages[4].content().includes('data-field="materialChoice"') && planPages[4].content().includes('id="openMaterialGuide"'), "parameter page must offer material selection and examples");
-const materialBuilders = sliceBetween("const MATERIAL_VARIANT_COUNT =", "const defaultState =");
 const materialSelectors = sliceBetween("function getSelectedMaterialPack()", "function splitRecordedItems(value)");
 const materialContext = { state: { fields: { factor: "倒摄干扰", materialChoice: "letters", difficulty: "medium" } }, EXTERNAL_EMOTION_VIDEOS: {} };
-vm.runInNewContext(`${materialBuilders}\n${materialSelectors}`, materialContext);
-assert.strictEqual(vm.runInNewContext('getSelectedDifficultySet().materialType', materialContext), "无意义三字母串");
-assert.strictEqual(vm.runInNewContext('getSelectedDifficultySet().rounds[0].variants[0].memory.length', materialContext), 6);
-materialContext.state.fields = { factor: "材料相似性", materialChoice: "mixed", difficulty: "medium" };
-assert.strictEqual(vm.runInNewContext('getSelectedDifficultySet().materialType', materialContext), "高频双字具体名词");
-assert.strictEqual(vm.runInNewContext('getSelectedDifficultySet().rounds[0].variants[0].memory.every((item) => SIMILARITY_CATEGORY_BANKS[0].items.includes(item))', materialContext), true);
-assert.strictEqual(vm.runInNewContext('getSelectedDifficultySet().rounds[1].variants[0].interference.every((item) => SIMILARITY_CATEGORY_BANKS[1].items.includes(item))', materialContext), true);
-assert.strictEqual(vm.runInNewContext('PLAN_MATERIAL_OPTIONS["倒摄干扰"].length', materialContext), 1);
-assert.strictEqual(vm.runInNewContext('PLAN_MATERIAL_OPTIONS["材料相似性"].length', materialContext), 1);
-vm.runInNewContext(sliceBetween("function splitRecordedItems(value)", "function renderMaterialItems(items)"), materialContext);
-const initialPair = vm.runInNewContext('selectEvidenceMaterials(getSelectedDifficultySet(), "qa")', materialContext);
-materialContext.state.records = initialPair.map((round) => ({ ...round, participant: "qa", ...materialContext.state.fields }));
-const nextPair = vm.runInNewContext('selectEvidenceMaterials(getSelectedDifficultySet(), "qa")', materialContext);
-assert.strictEqual(nextPair.length, 2, "same-difficulty measurements must still contain both conditions");
-assert(nextPair.every((round, index) => round.memoryItems.join() !== initialPair[index].memoryItems.join()), "same-difficulty repeats must use an unused pair while available");
-assert(materialChoice.includes("六类高频双字具体名词") && !materialChoice.includes("混合类别词语："), "材料说明必须对应当前题库。");
+const selectionSource = sliceBetween("function splitRecordedItems(value)", "function renderMaterialItems(items)");
+vm.runInNewContext(`${materialBuilders}\n${materialSelectors}\n${selectionSource}\n${materialChoice}`, materialContext);
+const expectedChoices = {
+  "倒摄干扰": [["letters", "无意义三字母串", /^[A-Z]{3}$/u], ["numbers", "三位数字组", /^[1-9]{3}$/u]],
+  "材料相似性": [["mixed", "高频双字具体名词", /^\p{Script=Han}{2}$/u], ["single", "高频单字名词", /^\p{Script=Han}$/u]]
+};
+const difficulties = [["easy", 6, 4], ["medium", 8, 8], ["hard", 10, 12]];
+for (const [factor, choices] of Object.entries(expectedChoices)) {
+  const options = vm.runInNewContext(`PLAN_MATERIAL_OPTIONS[${JSON.stringify(factor)}]`, materialContext);
+  assert.deepStrictEqual(Array.from(options, (choice) => choice.value), choices.map(([value]) => value));
+  for (const [materialChoice, materialType, pattern] of choices) {
+    for (const [difficulty, itemCount, interferenceCount] of difficulties) {
+      materialContext.state.fields = { factor, materialChoice, difficulty };
+      materialContext.state.records = [];
+      const set = vm.runInNewContext('getSelectedDifficultySet()', materialContext);
+      assert.strictEqual(set.materialType, materialType);
+      assert.strictEqual(set.fullScore, itemCount);
+      assert.strictEqual(set.rounds.length, 2);
+      assert(set.rounds.every((round) => round.variants.length === 3));
+      const seenTargets = new Set();
+      for (let index = 0; index < 3; index += 1) {
+        const pair = vm.runInNewContext('selectEvidenceMaterials(getSelectedDifficultySet(), "qa")', materialContext);
+        assert.strictEqual(pair.length, 2);
+        for (const round of pair) {
+          assert.strictEqual(round.memoryItems.length, itemCount);
+          assert(round.memoryItems.every((item) => pattern.test(item) && !seenTargets.has(item)));
+          round.memoryItems.forEach((item) => seenTargets.add(item));
+          const expectedInterference = factor === "材料相似性" ? itemCount : round.round === 1 ? 0 : interferenceCount;
+          assert.strictEqual(new Set(round.interferenceItems).size, expectedInterference);
+          assert(round.interferenceItems.every((item) => !round.memoryItems.includes(item)));
+        }
+        materialContext.state.records.push(...pair.map((round) => ({ ...round, participant: "qa", ...materialContext.state.fields })));
+      }
+      assert.strictEqual(seenTargets.size, 6 * itemCount);
+      const fourth = vm.runInNewContext('selectEvidenceMaterials(getSelectedDifficultySet(), "qa")', materialContext);
+      assert.deepStrictEqual(fourth[0].memoryItems, materialContext.state.records[0].memoryItems, "the fourth run must reuse the oldest pair");
+      if (factor === "材料相似性") {
+        const banks = vm.runInNewContext(materialChoice === "mixed" ? 'SIMILARITY_CATEGORY_BANKS' : 'SINGLE_CHARACTER_CATEGORY_BANKS', materialContext);
+        banks.forEach((bank, index) => {
+          const low = set.rounds[0].variants[index];
+          const high = set.rounds[1].variants[index];
+          assert([...low.memory, ...high.memory, ...high.interference].every((item) => bank.items.includes(item)));
+          assert(low.interference.every((item) => bank.unrelated.includes(item) && !bank.items.includes(item)));
+          assert.strictEqual(new Set([...low.memory, ...high.memory, ...high.interference]).size, itemCount * 3);
+        });
+      }
+    }
+    const details = vm.runInNewContext('renderMaterialGuideDetails(getSelectedMaterialChoice(), state.fields.factor)', materialContext);
+    assert.match(details, /初级 6.*中级 8.*高级 10/);
+    assert.match(details, /3 套完整大轮材料/);
+  }
+}
+assert.strictEqual(vm.runInNewContext('MATERIAL_SETS["情绪"].sets.hard.fullScore', materialContext), 8);
 const planVariableSource = sliceBetween("function updatePlanVariable(element)", "function bindOtherMemberInputs()");
 const variableFields = { factor: "倒摄干扰", independentVariablePlan: "", dependentVariablePlan: "", controlVariablePlan: "", emotionCondition: "中性" };
 let savedPlan = 0;
@@ -193,12 +230,12 @@ assert.strictEqual(vm.runInNewContext('getInterferenceFactorOptions("").length',
 assert.strictEqual(vm.runInNewContext('getInterferenceFactorOptions("emotion").length', validationContext), 4, "historical emotion answers must remain visible");
 const teamMaterialSource = sliceBetween("function getMaterialTypeOptions(", "function renderTeamResultTable(");
 vm.runInNewContext(teamMaterialSource, materialContext);
-for (const [factor, expected] of [["retroactive", "无意义三字母串"], ["similarity", "高频双字具体名词"], ["emotion", "中性三位数字组"]]) {
+for (const [factor, expected] of [["retroactive", ["无意义三字母串", "三位数字组"]], ["similarity", ["高频双字具体名词", "高频单字名词"]], ["emotion", ["中性三位数字组"]]]) {
   const options = vm.runInNewContext(`getMaterialTypeOptions(${JSON.stringify(factor)})`, materialContext);
-  assert.deepStrictEqual(Array.from(options, (option) => option.value), ["", expected], `${factor} teammate materials must match the question bank`);
+  assert.deepStrictEqual(Array.from(options, (option) => option.value), ["", ...expected], `${factor} teammate materials must match the question bank`);
 }
 assert.deepStrictEqual(Array.from(vm.runInNewContext('getMaterialTypeOptions("")', materialContext), (option) => option.value), [""], "a teammate factor must be selected before choosing materials");
-assert.deepStrictEqual(Array.from(vm.runInNewContext('getMaterialTypeOptions("retroactive", "旧材料")', materialContext), (option) => option.value), ["", "无意义三字母串", "旧材料"], "saved legacy material values must stay visible");
+assert.deepStrictEqual(Array.from(vm.runInNewContext('getMaterialTypeOptions("retroactive", "旧材料")', materialContext), (option) => option.value), ["", "无意义三字母串", "三位数字组", "旧材料"], "saved legacy material values must stay visible");
 assert(source.includes("getMaterialTypeOptions(item.interferenceFactor, item.materialType)"), "teammate material dropdown must follow its selected factor");
 assert(source.includes('state.fields.otherMemberResults[index].materialType = "";') && source.includes('if (factorChanged) renderApp();'), "switching teammate factors must clear the previous material and refresh options");
 assert(source.includes(".time-parameter-grid") && source.includes("grid-template-columns: repeat(3"), "time parameters must share one desktop row");
@@ -255,6 +292,11 @@ vm.runInNewContext(`${pairedEvidence}\n${evidenceDifferences}`, evidenceContext)
 assert.strictEqual(vm.runInNewContext('countEvidenceRuns()', evidenceContext), 2, "two difficulties count as two complete measurements, with legacy and unpaired records excluded");
 assert.deepStrictEqual(Array.from(vm.runInNewContext('getEvidenceRunGroups().filter((group) => group.number).map((group) => formatEvidenceDifference(group.accuracyDifference))', evidenceContext)), ["-50", "+16.7"]);
 assert.strictEqual(vm.runInNewContext('summarizeEvidenceDifferences(getEvidenceRunGroups().filter((group) => group.number)).length', evidenceContext), 2, "rounds are summarized separately by difficulty");
+evidenceContext.state.records.push(
+  { ...record, measurementId: "new-scale", round: 1, fullScore: 6, score: 5 },
+  { ...record, measurementId: "new-scale", round: 2, fullScore: 6, score: 3 }
+);
+assert.strictEqual(vm.runInNewContext('summarizeEvidenceDifferences(getEvidenceRunGroups().filter((group) => group.number)).length', evidenceContext), 3, "historic and current scores at the same difficulty must retain separate scales");
 assert(source.includes("const BETWEEN_CONDITIONS_SECONDS = 30;") && source.includes('runPhase("betweenConditions")'), "first recall must start the fixed rest before the second condition");
 assert(source.includes("state.records = [...previousRecords, session.firstRecord, record]"), "both condition records must be committed together");
 const judgmentSource = sliceBetween("function renderConclusionJudgment(field)", "function renderPagedConclusionStep()");
