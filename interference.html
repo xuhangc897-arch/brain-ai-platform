@@ -209,6 +209,7 @@
     body.is-focus-mode .memory-item { font-size: 28px; padding: 10px 16px; }
     body.is-focus-mode .answer-box { width: min(820px, calc(100vw - 48px)); padding: 28px; border: 1px solid rgba(255,255,255,.16); border-radius: 8px; background: rgba(15,23,42,.88); box-shadow: 0 28px 90px rgba(0,0,0,.34); }
     body.is-focus-mode .answer-box label { color: #dbeafe; font-size: 20px; text-align: center; }
+    .answer-box .recall-hint { margin: 0 0 8px; color: #dbeafe; font-size: 14px; text-align: center; }
     body.is-focus-mode .answer-box textarea { min-height: 220px; font-size: 22px; background: #f8fbff; }
     body.is-focus-mode .answer-box .btn { min-height: 58px; font-size: 20px; }
     body.is-focus-mode .timer { left: 36px; right: 36px; bottom: 36px; height: 14px; background: rgba(219,234,254,.22); }
@@ -663,9 +664,10 @@
       return merged;
     }
 
-    const MATERIAL_VARIANT_COUNT = 6;
-    const MATERIAL_ITEM_COUNTS = { easy: 4, medium: 6, hard: 8 };
-    const DIFFICULTY_OFFSETS = { easy: 0, medium: 4, hard: 8 };
+    const MATERIAL_VARIANT_COUNT = 3;
+    const MATERIAL_ITEM_COUNTS = { easy: 6, medium: 8, hard: 10 };
+    const MATERIAL_DIFFICULTY_LABELS = { easy: "初级", medium: "中级", hard: "高级" };
+    const LEGACY_EMOTION_ITEM_COUNTS = { easy: 4, medium: 6, hard: 8 };
     const RETROACTIVE_INTERFERENCE_COUNTS = { easy: 4, medium: 8, hard: 12 };
     const SCORE_RULE = "每个完整回忆正确的项目得1分；正确率=得分/总分×100%";
 
@@ -716,22 +718,31 @@
       "雨伞", "毛巾", "牙刷", "肥皂", "脸盆", "水壶", "雨鞋", "钥匙", "相册", "电话", "电视", "冰箱"
     ];
     const SIMILARITY_CATEGORY_BANKS = [
-      { name: "动物", items: ["小猫", "小狗", "兔子", "熊猫", "老虎", "狮子", "大象", "猴子", "狐狸", "斑马", "松鼠", "山羊", "公鸡", "鸭子", "企鹅", "海豚"] },
-      { name: "水果", items: ["苹果", "香蕉", "葡萄", "西瓜", "草莓", "桃子", "梨子", "橘子", "柚子", "芒果", "菠萝", "柠檬", "樱桃", "椰子", "枣子", "石榴"] },
-      { name: "衣物", items: ["上衣", "裤子", "裙子", "帽子", "袜子", "鞋子", "围巾", "手套", "衬衫", "毛衣", "外套", "短裤", "长裤", "雨衣", "皮鞋", "球鞋"] },
-      { name: "食物", items: ["米饭", "面条", "包子", "饺子", "馒头", "鸡蛋", "牛奶", "面包", "蛋糕", "饼干", "豆腐", "白粥", "玉米", "红薯", "青菜", "白菜"] },
-      { name: "文具", items: ["书本", "铅笔", "橡皮", "尺子", "课本", "纸张", "画笔", "书包", "本子", "墨水", "粉笔", "胶水", "剪刀", "圆规", "地图", "画纸"] },
-      { name: "家居", items: ["桌子", "椅子", "沙发", "衣柜", "书柜", "床铺", "台灯", "窗帘", "镜子", "枕头", "被子", "水杯", "饭碗", "勺子", "盘子", "闹钟"] }
+      { name: "动物", items: "小猫 小狗 兔子 熊猫 老虎 狮子 大象 猴子 狐狸 斑马 松鼠 山羊 公鸡 鸭子 企鹅 海豚 骆驼 河马 犀牛 袋鼠 海豹 鲸鱼 鲨鱼 金鱼 乌龟 青蛙 蜜蜂 蝴蝶 蜻蜓 蚂蚁".split(" "),
+        unrelatedName: "衣物", unrelated: "上衣 裤子 裙子 帽子 袜子 鞋子 围巾 手套 衬衫 毛衣 外套 短裤 长裤 雨衣 皮鞋 球鞋".split(" ") },
+      { name: "食物", items: "米饭 面条 包子 饺子 馒头 鸡蛋 牛奶 面包 蛋糕 饼干 豆腐 白粥 玉米 红薯 青菜 白菜 萝卜 黄瓜 土豆 茄子 冬瓜 南瓜 花生 核桃 汤圆 粽子 年糕 馄饨 烧饼 豆浆".split(" "),
+        unrelatedName: "文具", unrelated: "书本 铅笔 橡皮 尺子 课本 纸张 画笔 书包 本子 墨水 粉笔 胶水 剪刀 圆规 地图 画纸".split(" ") },
+      { name: "家居", items: "桌子 椅子 沙发 衣柜 书柜 床铺 台灯 窗帘 镜子 枕头 被子 水杯 饭碗 勺子 盘子 闹钟 书架 凳子 地毯 毛毯 床单 拖把 扫帚 挂钩 花瓶 水桶 衣架 抱枕 砧板 脸盆".split(" "),
+        unrelatedName: "水果", unrelated: "苹果 香蕉 葡萄 西瓜 草莓 桃子 梨子 橘子 柚子 芒果 菠萝 柠檬 樱桃 椰子 枣子 石榴".split(" ") }
+    ];
+    const SINGLE_CHARACTER_CATEGORY_BANKS = [
+      { name: "动物", items: Array.from("猫狗马牛羊猪鸡鸭鹅兔猴熊虎狮狼鹿豹狐象鼠鱼蛇鸟龟蛙蚁蜂虾蟹蝉"),
+        unrelatedName: "衣饰", unrelated: Array.from("衣裤裙帽袜鞋巾袄衫靴袍带") },
+      { name: "身体部位与器官", items: Array.from("头脸眼耳鼻嘴牙舌眉唇手指掌腕臂肘肩腿脚膝腰背胸腹胃肺心肝肾骨"),
+        unrelatedName: "交通工具与设施", unrelated: Array.from("车船轮桨轨桥路帆舟站舵舱") },
+      { name: "日用器具", items: Array.from("杯碗盘锅勺壶瓶桶盆缸筷刀叉刷梳镜伞扇灯钟锁盒篮夹锤尺椅桌柜钩"),
+        unrelatedName: "自然景物", unrelated: Array.from("山河湖海石沙云雨雪雾林泉") }
     ];
 
     function buildRound(round, condition, variants, instruction, interferenceInstruction) {
       return { round, condition, variants, instruction, interferenceInstruction };
     }
 
-    function takeDiverseLetterTriplets(start, count) {
+    function takeDiverseLetterTriplets(start, count, used) {
       const selected = [];
       for (let offset = 0; offset < LETTER_TRIPLET_POOL.length && selected.length < count; offset += 1) {
         const candidate = LETTER_TRIPLET_POOL[(start + offset) % LETTER_TRIPLET_POOL.length];
+        if (used.has(candidate)) continue;
         const candidateLetters = new Set(candidate);
         const isDiverse = selected.every((item) => {
           const sharedLetterCount = [...candidateLetters].filter((letter) => item.includes(letter)).length;
@@ -741,6 +752,7 @@
         if (isDiverse) selected.push(candidate);
       }
       if (selected.length !== count) throw new Error(`无法生成 ${count} 个低相似三字母材料`);
+      selected.forEach((item) => used.add(item));
       return selected;
     }
 
@@ -754,118 +766,100 @@
       return selected;
     }
 
-    function buildRetroactiveRounds(difficulty) {
-      const itemCount = MATERIAL_ITEM_COUNTS[difficulty];
+    function buildRetroactiveRounds(difficulty, itemCount, digits) {
       const interferenceCount = RETROACTIVE_INTERFERENCE_COUNTS[difficulty];
-      const difficultyIndex = ["easy", "medium", "hard"].indexOf(difficulty);
-      const memoryBase = difficultyIndex * 600;
-      const memoryItems = (start) => takeDiverseLetterTriplets(start, itemCount);
-      const restVariants = Array.from({ length: MATERIAL_VARIANT_COUNT }, (_, variantIndex) => ({
-        memory: memoryItems(memoryBase + variantIndex * 97),
-        interference: []
-      }));
-      const interferenceVariants = Array.from({ length: MATERIAL_VARIANT_COUNT }, (_, variantIndex) => ({
-        memory: memoryItems(memoryBase + 240 + variantIndex * 97),
-        interference: rotateTake(RETROACTIVE_WORD_POOL, difficultyIndex * 13 + variantIndex * 7, interferenceCount)
+      const difficultyIndex = Object.keys(MATERIAL_ITEM_COUNTS).indexOf(difficulty);
+      const used = new Set();
+      const memoryLists = Array.from({ length: MATERIAL_VARIANT_COUNT * 2 }, (_, index) => {
+        if (digits) {
+          const start = difficultyIndex * MATERIAL_VARIANT_COUNT * 2 * MATERIAL_ITEM_COUNTS.hard + index * itemCount;
+          return NEUTRAL_NUMBER_POOL.slice(start, start + itemCount);
+        }
+        return takeDiverseLetterTriplets(difficultyIndex * 600 + index * 97, itemCount, used);
+      });
+      const restVariants = memoryLists.slice(0, MATERIAL_VARIANT_COUNT).map((memory) => ({ memory, interference: [] }));
+      const interferenceVariants = memoryLists.slice(MATERIAL_VARIANT_COUNT).map((memory, index) => ({
+        memory, interference: rotateTake(RETROACTIVE_WORD_POOL, difficultyIndex * 13 + index * interferenceCount, interferenceCount)
       }));
       const interferenceInstructions = {
         easy: "请从上到下循环大声朗读这些词语，直到计时结束。",
         medium: "请先正序、再倒序循环大声朗读这些词语，直到计时结束。",
         hard: "请先读奇数位置、再读偶数位置的词语，循环进行直到计时结束。"
       };
+      const instruction = digits ? "请按顺序记忆以下三位数字组。" : "请按顺序记忆以下三字母材料。";
       return [
-        buildRound(1, "休息条件", restVariants, "请按顺序记忆以下三字母材料。", "请参与者闭上眼睛休息，不要刻意回想，也不要刻意不想。"),
-        buildRound(2, "倒摄干扰条件", interferenceVariants, "请按顺序记忆以下三字母材料。", interferenceInstructions[difficulty])
+        buildRound(1, "休息条件", restVariants, instruction, "请参与者闭上眼睛休息，不要刻意回想，也不要刻意不想。"),
+        buildRound(2, "倒摄干扰条件", interferenceVariants, instruction, interferenceInstructions[difficulty])
       ];
     }
 
-    function buildSimilarityRounds(difficulty) {
-      const itemCount = MATERIAL_ITEM_COUNTS[difficulty];
-      const start = DIFFICULTY_OFFSETS[difficulty];
-      const lowSimilarityVariants = Array.from({ length: MATERIAL_VARIANT_COUNT }, (_, variantIndex) => {
-        const categoryIndex = variantIndex;
-        const targetCategory = SIMILARITY_CATEGORY_BANKS[categoryIndex];
-        const unrelatedCategory = SIMILARITY_CATEGORY_BANKS[(categoryIndex + 3) % MATERIAL_VARIANT_COUNT];
-        const variantStart = start;
+    function buildSimilarityRounds(itemCount, banks, instruction) {
+      const pairs = banks.map(({ items, unrelated }, index) => {
+        const seed = itemCount * 101 + index * 73;
+        const targets = deterministicShuffle(items, seed);
         return {
-          memory: rotateTake(targetCategory.items, variantStart, itemCount),
-          interference: rotateTake(unrelatedCategory.items, variantStart + itemCount, itemCount)
-        };
-      });
-      const highSimilarityVariants = Array.from({ length: MATERIAL_VARIANT_COUNT }, (_, variantIndex) => {
-        const sharedCategory = SIMILARITY_CATEGORY_BANKS[(variantIndex + 1) % MATERIAL_VARIANT_COUNT];
-        const variantStart = start;
-        return {
-          memory: rotateTake(sharedCategory.items, variantStart, itemCount),
-          interference: rotateTake(sharedCategory.items, variantStart + itemCount, itemCount)
+          low: { memory: targets.slice(0, itemCount), interference: deterministicShuffle(unrelated, seed + 1).slice(0, itemCount) },
+          high: { memory: targets.slice(itemCount, itemCount * 2), interference: targets.slice(itemCount * 2, itemCount * 3) }
         };
       });
       return [
-        buildRound(1, "低相似干扰", lowSimilarityVariants, "请按顺序记忆以下词语。", "请从上到下循环大声朗读这些不同类别的词语，直到计时结束。"),
-        buildRound(2, "高相似干扰", highSimilarityVariants, "请按顺序记忆以下词语。", "请从上到下循环大声朗读这些同类别的词语，直到计时结束。")
+        buildRound(1, "低相似干扰", pairs.map((pair) => pair.low), instruction, "请从上到下循环大声朗读这些不同类别的词语，直到计时结束。"),
+        buildRound(2, "高相似干扰", pairs.map((pair) => pair.high), instruction, "请从上到下循环大声朗读这些同类别的词语，直到计时结束。")
       ];
     }
 
-    function buildEmotionRounds(difficulty) {
-      const itemCount = MATERIAL_ITEM_COUNTS[difficulty];
+    function buildEmotionRounds(difficulty, itemCount) {
+      const variantCount = 6;
       const memoryBase = { easy: 0, medium: 48, hard: 120 }[difficulty];
-      const makeVariants = (roundOffset) => Array.from({ length: MATERIAL_VARIANT_COUNT }, (_, variantIndex) => ({
+      const makeVariants = (roundOffset) => Array.from({ length: variantCount }, (_, variantIndex) => ({
         memory: takeDiverseNumberGroups(memoryBase + roundOffset + variantIndex * 31, itemCount),
         interference: []
       }));
       return [
         buildRound(1, "情绪条件", makeVariants(0), "请按顺序记忆以下三位数字组。", "请先观看所选情绪视频。"),
-        buildRound(2, "情绪条件", makeVariants(itemCount * MATERIAL_VARIANT_COUNT), "请按顺序记忆以下三位数字组。", "请先观看所选情绪视频。")
+        buildRound(2, "情绪条件", makeVariants(itemCount * variantCount), "请按顺序记忆以下三位数字组。", "请先观看所选情绪视频。")
       ];
     }
 
-    function buildDifficultySet(materialType, difficulty, roundBuilder) {
-      return {
-        materialType,
-        fullScore: MATERIAL_ITEM_COUNTS[difficulty],
-        scoreRule: SCORE_RULE,
-        rounds: roundBuilder(difficulty)
-      };
+    function buildDifficultySets(materialType, itemCounts, roundBuilder) {
+      return Object.fromEntries(Object.entries(itemCounts).map(([difficulty, fullScore]) => [difficulty, {
+        materialType, fullScore, scoreRule: SCORE_RULE, rounds: roundBuilder(difficulty, fullScore)
+      }]));
+    }
+    function buildMaterialChoice(value, label, unit, examples, roundBuilder) {
+      return { value, label, unit, examples, sets: buildDifficultySets(label, MATERIAL_ITEM_COUNTS, roundBuilder) };
     }
 
     const MATERIAL_SETS = {
       "倒摄干扰": {
         label: "倒摄干扰",
         source: "【实验材料一】倒摄干扰优化材料池",
-        difficultyLabels: { easy: "初级", medium: "中级", hard: "高级" },
-        sets: {
-          easy: buildDifficultySet("无意义三字母串", "easy", buildRetroactiveRounds),
-          medium: buildDifficultySet("无意义三字母串", "medium", buildRetroactiveRounds),
-          hard: buildDifficultySet("无意义三字母串", "hard", buildRetroactiveRounds)
-        }
+        difficultyLabels: MATERIAL_DIFFICULTY_LABELS
       },
       "材料相似性": {
         label: "材料相似性",
         source: "【实验材料二】语义相似性优化材料池",
-        difficultyLabels: { easy: "初级", medium: "中级", hard: "高级" },
-        sets: {
-          easy: buildDifficultySet("高频双字具体名词", "easy", buildSimilarityRounds),
-          medium: buildDifficultySet("高频双字具体名词", "medium", buildSimilarityRounds),
-          hard: buildDifficultySet("高频双字具体名词", "hard", buildSimilarityRounds)
-        }
+        difficultyLabels: MATERIAL_DIFFICULTY_LABELS
       },
       "情绪": {
         label: "情绪",
         source: "【实验材料三】中性数字材料池 + 视频",
-        difficultyLabels: { easy: "初级", medium: "中级", hard: "高级" },
+        difficultyLabels: MATERIAL_DIFFICULTY_LABELS,
         videos: EXTERNAL_EMOTION_VIDEOS,
-        sets: {
-          easy: buildDifficultySet("中性三位数字组", "easy", buildEmotionRounds),
-          medium: buildDifficultySet("中性三位数字组", "medium", buildEmotionRounds),
-          hard: buildDifficultySet("中性三位数字组", "hard", buildEmotionRounds)
-        }
+        sets: buildDifficultySets("中性三位数字组", LEGACY_EMOTION_ITEM_COUNTS, buildEmotionRounds)
       }
     };
     const PLAN_FACTORS = ["倒摄干扰", "材料相似性"];
     const PLAN_FACTOR_LABELS = { "倒摄干扰": "新旧材料（倒摄干扰）", "材料相似性": "相似材料（相似性干扰）" };
     const PLAN_MATERIAL_OPTIONS = {
-      "倒摄干扰": [{ value: "letters", label: "无意义三字母串" }],
-      "材料相似性": [{ value: "mixed", label: "高频双字具体名词（六类轮换）" }]
+      "倒摄干扰": [
+        buildMaterialChoice("letters", "无意义三字母串", "串", "CFX、DHK", (difficulty, count) => buildRetroactiveRounds(difficulty, count, false)),
+        buildMaterialChoice("numbers", "三位数字组", "组", "274、593", (difficulty, count) => buildRetroactiveRounds(difficulty, count, true))
+      ],
+      "材料相似性": [
+        buildMaterialChoice("mixed", "高频双字具体名词", "个词", "小猫、兔子、桌子、水杯", (_, count) => buildSimilarityRounds(count, SIMILARITY_CATEGORY_BANKS, "请按顺序记忆以下词语。")),
+        buildMaterialChoice("single", "高频单字名词", "个字", "猫、马、碗、杯", (_, count) => buildSimilarityRounds(count, SINGLE_CHARACTER_CATEGORY_BANKS, "请按顺序记忆以下单字。"))
+      ]
     };
     const PLAN_DEPENDENT_OPTIONS = ["记忆表现（得分与正确率）", "大脑活动水平（头环观察）"];
     const PLAN_CONTROL_OPTIONS = ["记忆材料的难度与数量", "记忆时间与干扰阶段时间", "测试方式"];
@@ -1772,10 +1766,20 @@
     function renderMaterialChoiceField() {
       const options = PLAN_MATERIAL_OPTIONS[state.fields.factor] || PLAN_MATERIAL_OPTIONS["倒摄干扰"];
       const selectedChoice = getSelectedMaterialChoice().value;
-      const examples = state.fields.factor === "材料相似性"
-        ? "<li>记忆材料来自动物、水果、衣物、食物、文具、家居六类高频双字具体名词，例如小猫、兔子，或苹果、香蕉；每套使用同一类别。</li><li>低相似条件使用不同类别的干扰词，高相似条件使用同类别但不重复的干扰词。类别由材料库轮换抽取。</li>"
-        : "<li>记忆材料是无意义三字母串，例如 CFX、DHK；初级、中级、高级分别记忆 4、6、8 项。</li><li>第一轮安静休息；第二轮朗读中文高频词作为干扰，例如太阳、月亮、钥匙。干扰词分别为 4、8、12 项。</li>";
-      return `<div class="field"><label for="planMaterialChoice">实验材料</label><div class="material-choice-label"><select id="planMaterialChoice" data-field="materialChoice">${options.map((option) => `<option value="${option.value}" ${selectedChoice === option.value ? "selected" : ""}>${option.label}</option>`).join("")}</select><button class="material-help" type="button" id="openMaterialGuide" aria-label="查看实验材料说明" aria-haspopup="dialog">?</button></div><dialog class="material-guide-dialog" id="materialGuideDialog" aria-labelledby="materialGuideTitle"><h3 id="materialGuideTitle">实验材料说明</h3><p>材料类型由所选实验因素确定，搜集证据阶段会从对应材料库抽取。</p><ul>${examples}</ul><div class="actions"><button class="btn secondary" type="button" id="closeMaterialGuide">关闭</button></div></dialog></div>`;
+      return `<div class="field"><label for="planMaterialChoice">实验材料</label><div class="material-choice-label"><select id="planMaterialChoice" data-field="materialChoice">${options.map((option) => `<option value="${option.value}" ${selectedChoice === option.value ? "selected" : ""}>${option.label}</option>`).join("")}</select><button class="material-help" type="button" id="openMaterialGuide" aria-label="查看实验材料说明" aria-haspopup="dialog">?</button></div><dialog class="material-guide-dialog" id="materialGuideDialog" aria-labelledby="materialGuideTitle"><h3 id="materialGuideTitle">实验材料说明</h3><ul id="materialGuideDetails"></ul><div class="actions"><button class="btn secondary" type="button" id="closeMaterialGuide">关闭</button></div></dialog></div>`;
+    }
+    function renderMaterialGuideDetails(choice, factor) {
+      const counts = Object.keys(MATERIAL_ITEM_COUNTS).map((difficulty) => `${MATERIAL_DIFFICULTY_LABELS[difficulty]} ${MATERIAL_ITEM_COUNTS[difficulty]} ${choice.unit}`).join("、");
+      const conditions = factor === "材料相似性"
+        ? "低相似条件使用不同类别的干扰材料。高相似条件使用同类别、与目标不重复的干扰材料。两种条件的目标来自同一类别，干扰项目数与目标项目数相等。"
+        : `休息条件安静放松。倒摄干扰条件朗读中文词语，初级、中级、高级分别朗读 ${Object.values(RETROACTIVE_INTERFERENCE_COUNTS).join("、")} 个干扰词。`;
+      return `<li>材料示例：${choice.examples}。</li>
+        <li>每种条件需要记住的目标材料数量：${counts}。</li>
+        <li>${conditions}</li>
+        <li>每种材料每档难度有 ${MATERIAL_VARIANT_COUNT} 套完整大轮材料。重复测量时优先抽取尚未做过的整套材料，用完后从最久未使用的一套开始轮换。</li>`;
+    }
+    function renderMaterialDifficultyOptions() {
+      return Object.entries(MATERIAL_DIFFICULTY_LABELS).map(([value, label]) => `<option value="${value}" ${selected("difficulty", value)}>${label}（${MATERIAL_ITEM_COUNTS[value]} 项）</option>`).join("");
     }
     function renderPlanFlow() {
       const factor = state.fields.independentVariablePlan;
@@ -1924,7 +1928,7 @@
         {
           title: "实验计划",
           className: "plan-parameters-page",
-          content: () => `<div class="single-step-layout"><div class="panel"><div class="panel-head"><h3>实验计划参数</h3><p>这些参数会直接用于搜集证据阶段。</p></div><div class="panel-body"><div class="form-grid"><div class="field"><label>实验类型</label><div class="readonly-value">${escapeHtml(PLAN_FACTORS.includes(state.fields.independentVariablePlan) ? state.fields.independentVariablePlan : "请先在变量设计页选择")}</div></div>${renderMaterialChoiceField()}<div class="field"><label>材料难度</label><select data-field="difficulty"><option value="easy" ${selected("difficulty","easy")}>初级</option><option value="medium" ${selected("difficulty","medium")}>中级</option><option value="hard" ${selected("difficulty","hard")}>高级</option></select></div></div><div class="time-parameter-grid"><div class="field"><label>记忆时间（秒）</label><input type="number" min="10" max="180" data-field="memorySeconds" value="${escapeHtml(state.fields.memorySeconds)}"></div><div class="field"><label>休息时间（秒）</label><input type="number" min="5" max="240" data-field="restSeconds" value="${escapeHtml(state.fields.restSeconds)}"></div><div class="field"><label>干扰时间（秒）</label><input type="number" min="5" max="240" data-field="interferenceSeconds" value="${escapeHtml(state.fields.interferenceSeconds)}"></div></div></div></div></div>`
+          content: () => `<div class="single-step-layout"><div class="panel"><div class="panel-head"><h3>实验计划参数</h3><p>这些参数会直接用于搜集证据阶段。</p></div><div class="panel-body"><div class="form-grid"><div class="field"><label>实验类型</label><div class="readonly-value">${escapeHtml(PLAN_FACTORS.includes(state.fields.independentVariablePlan) ? state.fields.independentVariablePlan : "请先在变量设计页选择")}</div></div>${renderMaterialChoiceField()}<div class="field"><label>材料难度</label><select data-field="difficulty">${renderMaterialDifficultyOptions()}</select></div></div><div class="time-parameter-grid"><div class="field"><label>记忆时间（秒）</label><input type="number" min="10" max="180" data-field="memorySeconds" value="${escapeHtml(state.fields.memorySeconds)}"></div><div class="field"><label>休息时间（秒）</label><input type="number" min="5" max="240" data-field="restSeconds" value="${escapeHtml(state.fields.restSeconds)}"></div><div class="field"><label>干扰时间（秒）</label><input type="number" min="5" max="240" data-field="interferenceSeconds" value="${escapeHtml(state.fields.interferenceSeconds)}"></div></div></div></div></div>`
         }
       ];
       return renderPagedStep("plan", pages);
@@ -2024,7 +2028,7 @@
       return Array.from(groups.values(), (group) => {
         const [first, second] = group.records.slice().sort((left, right) => left.round - right.round);
         if (!first.measurementId || group.records.length !== 2 || Number(first.round) !== 1 || Number(second.round) !== 2) return group;
-        if (!["participant", "factor", "difficulty", "materialChoice"].every((field) => first[field] === second[field])) return group;
+        if (!["participant", "factor", "difficulty", "materialChoice"].every((field) => first[field] === second[field]) || Number(first.fullScore) !== Number(second.fullScore)) return group;
         if (![first, second].every((record) => hasText(record.score ?? record.correctCount) && Number.isFinite(evidenceAccuracy(record)) && Number(record.fullScore) > 0)) return group;
         return {
           records: [first, second], number: ++number,
@@ -2074,7 +2078,7 @@
       const conditions = set.rounds.map((round) => round.condition).join(" → ");
       const completed = countEvidenceRuns();
       const relaxationTime = state.fields.factor === "倒摄干扰" ? `条件内放松 ${escapeHtml(state.fields.restSeconds)}s · ` : "";
-      return `<div class="panel"><div class="panel-head"><h3>长时记忆干扰材料化实验</h3><p>参数来自制定计划，当前页面仅用于核对和开始测量。</p></div><div class="panel-body"><div class="readonly-plan-grid"><div class="field"><label>参与者</label><div class="readonly-value">${escapeHtml(state.fields.participant || state.studentId)}</div></div><div class="field"><label>下一大轮</label><div class="readonly-value">第 ${getNextEvidenceRunNumber()} 大轮</div></div><div class="field"><label>本轮条件</label><div class="readonly-value">${escapeHtml(conditions)}</div></div><div class="field"><label>实验类型</label><div class="readonly-value">${escapeHtml(state.fields.factor)}</div></div><div class="field"><label>材料与难度</label><div class="readonly-value">${escapeHtml(set.materialType)} · ${escapeHtml(pack.difficultyLabels[state.fields.difficulty] || state.fields.difficulty)}</div></div><div class="field"><label>阶段时间</label><div class="readonly-value">记忆 ${escapeHtml(state.fields.memorySeconds)}s · ${relaxationTime}干扰 ${escapeHtml(state.fields.interferenceSeconds)}s · 两条件之间休息 ${BETWEEN_CONDITIONS_SECONDS}s</div></div>${isEmotionFactor(state.fields.factor) ? `<div class="field"><label>情绪条件</label><div class="readonly-value">${escapeHtml(state.fields.emotionCondition)}</div></div>` : ""}</div><p class="evidence-instructions">已完成 ${completed} 大轮，建议至少完成 2 大轮。开始后连续完成两种条件，第二次提交回忆后保存整轮结果。</p><div class="actions"><button class="btn secondary" type="button" id="editPlanBtn">返回制定计划修改</button><button class="btn" type="button" id="startRunBtn">开始测量</button></div><div class="experiment-game evidence-game-shell"><div class="stage"><div class="stage-meta"><span id="phaseStatus">准备开始</span><span id="conditionStatus">${escapeHtml(state.fields.factor)}</span></div><div id="taskCard" class="task-card"><h3>长时记忆干扰实验</h3><p>点击“开始测量”进入固定材料流程。</p></div><div id="answerBox" class="answer-box"><label for="recallInput">尽可能完整写出刚才记忆过的目标材料</label><textarea id="recallInput" placeholder="可用空格、逗号或换行分隔"></textarea><button class="btn" type="button" id="submitRecallBtn" style="width:100%;margin-top:12px;">提交本次回忆</button></div><div class="timer"><div id="timerFill" class="timer-fill"></div></div></div><aside class="game-side"><div class="stat-grid"><div class="mini-stat"><span>阶段</span><b id="phaseStat">--</b></div><div class="mini-stat"><span>剩余时间</span><b id="timeStat">--</b></div><div class="mini-stat"><span>得分</span><b id="correctStat">0</b></div><div class="mini-stat"><span>正确率</span><b id="accuracyStat">0%</b></div></div><div class="game-log"><table><thead><tr><th>序号</th><th>条件</th><th>得分</th><th>正确率</th></tr></thead><tbody id="gameLogBody"><tr><td colspan="4">尚未开始本次测量</td></tr></tbody></table></div></aside></div><div id="focusPrep" class="focus-prep" role="dialog" aria-modal="true"><div class="focus-prep-card"><h3>准备开始材料化实验</h3><p>页面将切换到低干扰模式，并尝试进入全屏。</p><p>测试阶段请根据提示输入回忆内容。</p><button class="btn" type="button" id="confirmStartRunBtn">进入实验</button><button class="btn secondary" type="button" id="cancelStartRunBtn">取消</button></div></div></div></div>`;
+      return `<div class="panel"><div class="panel-head"><h3>长时记忆干扰材料化实验</h3><p>参数来自制定计划，当前页面仅用于核对和开始测量。</p></div><div class="panel-body"><div class="readonly-plan-grid"><div class="field"><label>参与者</label><div class="readonly-value">${escapeHtml(state.fields.participant || state.studentId)}</div></div><div class="field"><label>下一大轮</label><div class="readonly-value">第 ${getNextEvidenceRunNumber()} 大轮</div></div><div class="field"><label>本轮条件</label><div class="readonly-value">${escapeHtml(conditions)}</div></div><div class="field"><label>实验类型</label><div class="readonly-value">${escapeHtml(state.fields.factor)}</div></div><div class="field"><label>材料与难度</label><div class="readonly-value">${escapeHtml(set.materialType)} · ${escapeHtml(pack.difficultyLabels[state.fields.difficulty] || state.fields.difficulty)}（每个条件 ${set.fullScore} 项）</div></div><div class="field"><label>阶段时间</label><div class="readonly-value">记忆 ${escapeHtml(state.fields.memorySeconds)}s · ${relaxationTime}干扰 ${escapeHtml(state.fields.interferenceSeconds)}s · 两条件之间休息 ${BETWEEN_CONDITIONS_SECONDS}s</div></div>${isEmotionFactor(state.fields.factor) ? `<div class="field"><label>情绪条件</label><div class="readonly-value">${escapeHtml(state.fields.emotionCondition)}</div></div>` : ""}</div><p class="evidence-instructions">已完成 ${completed} 大轮，建议至少完成 2 大轮。开始后连续完成两种条件，第二次提交回忆后保存整轮结果。</p><div class="actions"><button class="btn secondary" type="button" id="editPlanBtn">返回制定计划修改</button><button class="btn" type="button" id="startRunBtn">开始测量</button></div><div class="experiment-game evidence-game-shell"><div class="stage"><div class="stage-meta"><span id="phaseStatus">准备开始</span><span id="conditionStatus">${escapeHtml(state.fields.factor)}</span></div><div id="taskCard" class="task-card"><h3>长时记忆干扰实验</h3><p>点击“开始测量”进入固定材料流程。</p></div><div id="answerBox" class="answer-box"><label for="recallInput">尽可能完整写出刚才记忆过的目标材料</label><p class="recall-hint" id="recallHint">可用空格、逗号或换行分隔</p><textarea id="recallInput" aria-describedby="recallHint"></textarea><button class="btn" type="button" id="submitRecallBtn" style="width:100%;margin-top:12px;">提交本次回忆</button></div><div class="timer"><div id="timerFill" class="timer-fill"></div></div></div><aside class="game-side"><div class="stat-grid"><div class="mini-stat"><span>阶段</span><b id="phaseStat">--</b></div><div class="mini-stat"><span>剩余时间</span><b id="timeStat">--</b></div><div class="mini-stat"><span>得分</span><b id="correctStat">0</b></div><div class="mini-stat"><span>正确率</span><b id="accuracyStat">0%</b></div></div><div class="game-log"><table><thead><tr><th>序号</th><th>条件</th><th>得分</th><th>正确率</th></tr></thead><tbody id="gameLogBody"><tr><td colspan="4">尚未开始本次测量</td></tr></tbody></table></div></aside></div><div id="focusPrep" class="focus-prep" role="dialog" aria-modal="true"><div class="focus-prep-card"><h3>准备开始材料化实验</h3><p>页面将切换到低干扰模式，并尝试进入全屏。</p><p>测试阶段请根据提示输入回忆内容。</p><button class="btn" type="button" id="confirmStartRunBtn">进入实验</button><button class="btn secondary" type="button" id="cancelStartRunBtn">取消</button></div></div></div></div>`;
     }
     function renderEvidenceResultCard(group) {
       if (group.number) {
@@ -2143,11 +2147,11 @@
     }
     function getMaterialTypeOptions(factor, selectedValue = "") {
       const materialByFactor = {
-        retroactive: MATERIAL_SETS["倒摄干扰"].sets.easy.materialType,
-        similarity: MATERIAL_SETS["材料相似性"].sets.easy.materialType,
-        emotion: MATERIAL_SETS["情绪"].sets.easy.materialType
+        retroactive: PLAN_MATERIAL_OPTIONS["倒摄干扰"].map((choice) => choice.label),
+        similarity: PLAN_MATERIAL_OPTIONS["材料相似性"].map((choice) => choice.label),
+        emotion: [MATERIAL_SETS["情绪"].sets.easy.materialType]
       };
-      const values = ["", ...(materialByFactor[factor] ? [materialByFactor[factor]] : [])];
+      const values = ["", ...(materialByFactor[factor] || [])];
       if (selectedValue && !values.includes(selectedValue)) values.push(selectedValue);
       return values.map((value)=>({ value, label: value || "请选择" }));
     }
@@ -2173,8 +2177,9 @@
     function summarizeEvidenceDifferences(runs) {
       const groups = new Map();
       runs.forEach(({ records: [first], scoreDifference, accuracyDifference }) => {
-        const key = JSON.stringify([first.factor, first.materialType, first.difficulty]);
-        if (!groups.has(key)) groups.set(key, { label: `${first.factor} · ${first.materialType} / ${first.difficultyLabel || first.difficulty}`, count: 0, scoreDifference: 0, accuracyDifference: 0 });
+        const fullScore = Number(first.fullScore);
+        const key = JSON.stringify([first.factor, first.materialType, first.difficulty, fullScore]);
+        if (!groups.has(key)) groups.set(key, { label: `${first.factor} · ${first.materialType} / ${first.difficultyLabel || first.difficulty}（满分 ${fullScore}）`, count: 0, scoreDifference: 0, accuracyDifference: 0 });
         const group = groups.get(key);
         group.count += 1;
         group.scoreDifference += scoreDifference;
@@ -2185,13 +2190,13 @@
     function renderEvidenceSummary(runs, averages) {
       if (!runs.length) return `<div class="empty-state">完成一轮完整测量后，这里会显示两个条件的差值。旧流程记录可在搜集证据中查看。</div>`;
       const rows = runs.map(({ number, records: [first, second], scoreDifference, accuracyDifference }) => `<tr>
-        <td>第 ${number} 大轮</td><td>${escapeHtml(first.factor)} / ${escapeHtml(first.difficultyLabel || first.difficulty)}</td>
+        <td>第 ${number} 大轮</td><td>${escapeHtml(first.factor)} · ${escapeHtml(first.materialType)} / ${escapeHtml(first.difficultyLabel || first.difficulty)}</td>
         <td>${escapeHtml(first.condition)} · ${formatEvidenceResult(first)}</td>
         <td>${escapeHtml(second.condition)} · ${formatEvidenceResult(second)}</td>
         <td>${formatEvidenceDifference(scoreDifference)} 分</td><td>${formatEvidenceDifference(accuracyDifference)} 个百分点</td></tr>`).join("");
       const averageRows = averages.map((item) => `<tr><td>${escapeHtml(item.label)}</td><td>${item.count}</td><td>${formatEvidenceDifference(item.scoreDifference / item.count)} 分</td><td>${formatEvidenceDifference(item.accuracyDifference / item.count)} 个百分点</td></tr>`).join("");
-      return `<p>差值为先测条件减去后测条件。</p><div class="evidence-summary-table"><table><thead><tr><th>大轮</th><th>实验类型与难度</th><th>先测条件</th><th>后测条件</th><th>得分差</th><th>正确率差</th></tr></thead><tbody>${rows}</tbody></table></div>
-        <h4>按实验类型与难度汇总</h4><div class="evidence-summary-table"><table><thead><tr><th>实验类型与难度</th><th>大轮数</th><th>平均得分差</th><th>平均正确率差</th></tr></thead><tbody>${averageRows}</tbody></table></div>`;
+      return `<p>差值为先测条件减去后测条件。</p><div class="evidence-summary-table"><table><thead><tr><th>大轮</th><th>实验类型、材料与难度</th><th>先测条件</th><th>后测条件</th><th>得分差</th><th>正确率差</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <h4>按材料、难度和满分汇总</h4><div class="evidence-summary-table"><table><thead><tr><th>实验类型、材料与难度</th><th>大轮数</th><th>平均得分差</th><th>平均正确率差</th></tr></thead><tbody>${averageRows}</tbody></table></div>`;
     }
     function renderPagedAnalysisStep() {
       const runs = getEvidenceRunGroups().filter((group) => group.number);
@@ -2324,7 +2329,12 @@
       const dialog = document.getElementById("materialGuideDialog");
       const openButton = document.getElementById("openMaterialGuide");
       if (!dialog || !openButton) return;
-      openButton.addEventListener("click", () => dialog.showModal());
+      openButton.addEventListener("click", () => {
+        const choice = getSelectedMaterialChoice();
+        document.getElementById("materialGuideTitle").textContent = choice.label;
+        document.getElementById("materialGuideDetails").innerHTML = renderMaterialGuideDetails(choice, state.fields.factor);
+        dialog.showModal();
+      });
       document.getElementById("closeMaterialGuide")?.addEventListener("click", () => { dialog.close(); openButton.focus(); });
       dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
     }
@@ -2424,7 +2434,8 @@
     }
     function getSelectedDifficultySet() {
       const pack = getSelectedMaterialPack();
-      return pack.sets[state.fields.difficulty] || pack.sets.medium || pack.sets.easy;
+      const sets = pack.sets || getSelectedMaterialChoice().sets;
+      return sets[state.fields.difficulty] || sets.medium;
     }
     function splitRecordedItems(value) {
       if (Array.isArray(value)) return value.map(String);
@@ -2451,15 +2462,15 @@
         record.difficulty === state.fields.difficulty &&
         (record.materialChoice || PLAN_MATERIAL_OPTIONS[record.factor][0].value) === materialChoice
       );
-      const usageCounts = set.rounds[0].variants.map(() => 0);
-      matchingRecords.forEach((record) => {
+      const lastUsed = set.rounds[0].variants.map(() => -1);
+      matchingRecords.forEach((record, recordIndex) => {
         const round = set.rounds.find((item) => item.round === Number(record.round));
         const index = round ? findVariantIndex(round, record) : -1;
-        if (index >= 0) usageCounts[index] += 1;
+        if (index >= 0) lastUsed[index] = recordIndex;
       });
-      const minimumUsage = Math.min(...usageCounts);
-      const leastUsedIndexes = usageCounts.map((count, index) => count === minimumUsage ? index : -1).filter((index) => index >= 0);
-      const variantIndex = chooseRandom(leastUsedIndexes);
+      const oldest = Math.min(...lastUsed);
+      const availableIndexes = lastUsed.flatMap((recordIndex, index) => recordIndex === oldest ? [index] : []);
+      const variantIndex = chooseRandom(availableIndexes);
       return set.rounds.map((round) => {
         const variant = round.variants[variantIndex];
         return {
@@ -2700,7 +2711,8 @@
     function summarizeRecords(records = state.records) {
       const groups = {};
       records.forEach((record)=>{
-        const key = `${record.factor || ""}-${record.materialType || ""}-${record.difficultyLabel || record.difficulty || ""}-${record.condition}`;
+        const scale = Number(record.fullScore) > 0 ? `满分 ${Number(record.fullScore)}` : "";
+        const key = [record.factor, record.materialType, record.difficultyLabel || record.difficulty, scale, record.condition].filter(Boolean).join(" · ");
         if (!groups[key]) groups[key] = { condition: key, count: 0, score: 0, accuracy: 0, rt: 0 };
         groups[key].count += 1;
         groups[key].score += Number(record.score ?? record.correctCount ?? 0);

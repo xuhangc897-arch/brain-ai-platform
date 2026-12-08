@@ -288,7 +288,12 @@
 
   function buildInterferenceContent(state, fields) {
     const teammateSummary = formatInterferenceTeammateResults(fields);
-    const summary = summarizeBy(state.records || [], "condition", (records) => {
+    const results = (state.records || []).map((record) => {
+      const scale = Number(record.fullScore) > 0 ? `满分 ${Number(record.fullScore)}` : "";
+      const comparisonCondition = [record.materialType, record.difficultyLabel || record.difficulty, scale, record.condition].filter(Boolean).join(" · ");
+      return { ...record, comparisonCondition };
+    });
+    const summary = summarizeBy(results, "comparisonCondition", (records) => {
       const accuracy = records.map((record) => Number(record.accuracy)).filter((value) => Number.isFinite(value) && value >= 0);
       const average = accuracy.length ? Math.round(avg(accuracy)) : 0;
       return { value: average, label: accuracy.length ? `${average}%` : "暂未填写", sampleCount: accuracy.length };
