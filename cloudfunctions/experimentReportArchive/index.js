@@ -9,7 +9,7 @@ const legacyRecords = db.collection("experimentRecords");
 const archives = db.collection("experiment_report_archives");
 const EXPERIMENTS = ["memory", "nback", "interference", "strategies"];
 const LABELS = ["实验一：记忆容量", "实验二：N-back 工作记忆", "实验三：长时记忆干扰", "实验四：长时记忆策略"];
-const REPORT_LAYOUT_VERSION = 2;
+const REPORT_LAYOUT_VERSION = 3;
 const ID_PATTERN = /^[A-Za-z0-9_.:-]{1,100}$/;
 
 function text(value) { return String(value == null ? "" : value).trim(); }

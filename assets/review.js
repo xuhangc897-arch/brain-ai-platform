@@ -186,6 +186,8 @@
     const definitions = [
       { title: "元认知", source: source.meta || source.postMeta || {}, max: 5,
         labels: ["理解本案知识", "愿意继续运用", "联系现实生活", "反思并改进", "联想已有知识"] },
+      { title: "认知负荷", source: source.cognitiveLoad || {}, max: 10,
+        labels: ["学习材料难度", "投入的心理努力"] },
       { title: "探究参与", source: source.inquiryParticipation || {}, max: 5,
         labels: ["表达研究问题", "提出科学假设", "制定探究步骤", "参与实验操作", "收集所需证据", "分析并得出结论", "发现新问题", "与他人合作", "表达并倾听"] }
     ];
@@ -537,7 +539,7 @@
     const surveyGroups = posttest.groups.filter((group) => group.answered > 0);
     return `<section class="science-page posttest-page">
       <h2 class="science-section-title"><span>04</span> 侦探小结</h2>
-      <p class="science-lead">这里记录知识验证的完成状态，以及你对学习收获和探究过程的自评。自评是个人感受，不代表能力评分。</p>
+      <p class="science-lead">这里记录知识验证的完成状态，以及你对学习收获、认知负荷和探究过程的自评。自评是个人感受，不代表能力评分。</p>
       <div class="science-posttest-status">
         <div><span>知识验证</span>${status(posttest.quizComplete)}</div>
         ${posttest.groups.map((group) => `<div><span>${esc(group.title)}</span>${status(group.complete)}</div>`).join("")}

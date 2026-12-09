@@ -87,7 +87,7 @@ const authorized = (body) => ({ headers: { Authorization: `Bearer ${payload}.${s
   assert.strictEqual((await sandbox.exports.main(authorized({ action: "view", experimentId: "memory", submissionId }))).code, "NOT_FOUND", "a mismatched archive owner must not be served");
   archiveDocs[ownArchiveId].studentId = "s-1";
   assert.strictEqual((await sandbox.exports.main(authorized({ action: "list" }))).items[0].archived, false, "old layout archives must be offered for regeneration");
-  archiveDocs[ownArchiveId].layoutVersion = 2;
+  archiveDocs[ownArchiveId].layoutVersion = 3;
   assert.strictEqual((await sandbox.exports.main(authorized({ action: "list" }))).items[0].archived, true, "current layout archives remain available");
   const viewed = await sandbox.exports.main(authorized({ action: "view", experimentId: "memory", submissionId }));
   assert.strictEqual(viewed.ok, true);

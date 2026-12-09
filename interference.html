@@ -124,7 +124,7 @@
     .analysis-summary-page .evidence-summary-table { overflow-x: auto; }
     .analysis-summary-page .evidence-summary-table + h4 { margin: 14px 0 4px; }
     .experiment-game.evidence-game-shell { display: none; }
-    body.is-focus-mode .experiment-game.evidence-game-shell { display: grid; }
+    body.is-focus-mode .experiment-game.evidence-game-shell { position: fixed; inset: 0; display: grid; min-height: 0; }
     .field { margin-bottom: 18px; }
     label { display: block; margin-bottom: 7px; color: #344054; font-size: 14px; font-weight: 700; }
     input, textarea, select { width: 100%; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 11px 12px; outline: none; }
@@ -155,8 +155,8 @@
     .answer-box textarea { min-height: 180px; font-size: 18px; }
     .material-source { display: inline-flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; color: var(--muted); font-size: 13px; }
     .material-chip { display: inline-flex; align-items: center; padding: 5px 9px; border-radius: 999px; background: #eef6ff; color: #1d4ed8; font-weight: 800; }
-    .material-block { display: grid; gap: 12px; text-align: left; }
-    .material-line { padding: 12px; border-radius: 8px; background: #fff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 20px; font-weight: 800; line-height: 1.55; }
+    .material-block { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(4px, 1.2dvh, 8px); text-align: center; }
+    .material-line { padding: clamp(3px, 1dvh, 9px) 10px; border-radius: 8px; background: #fff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: clamp(16px, 3dvh, 22px); font-weight: 800; line-height: 1.25; }
     .interference-video { display: block; width: min(760px, 100%); max-height: 54vh; margin: 16px auto 0; border-radius: 8px; background: #000; box-shadow: 0 18px 42px rgba(0,0,0,.18); }
     .video-status { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: #fff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 14px; font-weight: 800; }
     .video-status.warning { border-color: #fed7aa; background: #fff7ed; color: #9a3412; }
@@ -190,10 +190,7 @@
     body.is-focus-mode .main > .panel > .panel-body > .actions,
     body.is-focus-mode .question-page-head,
     body.is-focus-mode .question-page-actions,
-    body.is-focus-mode .evidence-page > .panel > .panel-head,
-    body.is-focus-mode .readonly-plan-grid,
-    body.is-focus-mode .evidence-instructions,
-    body.is-focus-mode .evidence-page .actions,
+    body.is-focus-mode .evidence-overview,
     body.is-focus-mode .interference-toolbar,
     body.is-focus-mode .game-log,
     body.is-focus-mode .game-side .stat-grid { display: none; }
@@ -202,20 +199,20 @@
     body.is-focus-mode { height: 100dvh; overflow: hidden; }
     body.is-focus-mode .question-flow { gap: 0; }
     body.is-focus-mode .experiment-game { min-height: 100vh; grid-template-columns: 1fr; gap: 0; background: #08111f; }
-    body.is-focus-mode .stage { min-height: 100vh; border: 0; border-radius: 0; background: radial-gradient(circle at center, #12213a 0%, #08111f 66%); }
-    body.is-focus-mode .stage-meta { top: 30px; left: 36px; right: 36px; color: #dbeafe; font-size: 20px; }
-    body.is-focus-mode .task-card { width: min(900px, calc(100vw - 48px)); padding: 34px; border: 1px solid rgba(255,255,255,.16); background: rgba(248,251,255,.96); box-shadow: 0 28px 90px rgba(37,99,235,.22); }
-    body.is-focus-mode .task-card h3 { font-size: 42px; }
+    body.is-focus-mode .stage { min-height: 0; height: 100dvh; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px; padding: clamp(8px, 2dvh, 20px) clamp(12px, 3vw, 36px); border: 0; border-radius: 0; background: radial-gradient(circle at center, #12213a 0%, #08111f 66%); }
+    body.is-focus-mode .stage-meta { position: static; width: 100%; gap: 8px; color: #dbeafe; font-size: clamp(13px, 2.5vw, 20px); grid-area: 1 / 1; }
+    body.is-focus-mode .task-card { grid-area: 2 / 1; width: min(720px, 100%); max-height: 100%; overflow: auto; padding: clamp(8px, 2.6dvh, 24px); border: 1px solid rgba(255,255,255,.16); background: rgba(248,251,255,.96); box-shadow: 0 28px 90px rgba(37,99,235,.22); }
+    body.is-focus-mode .task-card h3 { margin-bottom: 6px; font-size: clamp(22px, 5dvh, 36px); line-height: 1.2; }
+    body.is-focus-mode .task-card > p { margin: 0 0 8px; }
     body.is-focus-mode .memory-item { font-size: 28px; padding: 10px 16px; }
-    body.is-focus-mode .answer-box { width: min(820px, calc(100vw - 48px)); padding: 28px; border: 1px solid rgba(255,255,255,.16); border-radius: 8px; background: rgba(15,23,42,.88); box-shadow: 0 28px 90px rgba(0,0,0,.34); }
+    body.is-focus-mode .answer-box { grid-area: 2 / 1; width: min(820px, 100%); max-height: 100%; overflow: auto; padding: 28px; border: 1px solid rgba(255,255,255,.16); border-radius: 8px; background: rgba(15,23,42,.88); box-shadow: 0 28px 90px rgba(0,0,0,.34); }
     body.is-focus-mode .answer-box label { color: #dbeafe; font-size: 20px; text-align: center; }
     .answer-box .recall-hint { margin: 0 0 8px; color: #dbeafe; font-size: 14px; text-align: center; }
     body.is-focus-mode .answer-box textarea { min-height: 220px; font-size: 22px; background: #f8fbff; }
     body.is-focus-mode .answer-box .btn { min-height: 58px; font-size: 20px; }
-    body.is-focus-mode .timer { left: 36px; right: 36px; bottom: 36px; height: 14px; background: rgba(219,234,254,.22); }
+    body.is-focus-mode .timer { position: static; grid-area: 3 / 1; width: 100%; height: 14px; background: rgba(219,234,254,.22); }
     body.is-focus-mode .game-side { position: fixed; left: 50%; bottom: 36px; width: min(620px, calc(100vw - 32px)); transform: translateX(-50%); z-index: 30; pointer-events: none; }
     body.is-focus-mode .answer-box, body.is-focus-mode .answer-box * { pointer-events: auto; }
-    body.is-focus-mode .answer-box ~ .timer { bottom: 24px; }
     .focus-prep { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; padding: 24px; background: rgba(8,17,31,.88); color: #fff; }
     .focus-prep.is-visible { display: grid; }
     .focus-prep-card { width: min(560px, 100%); border: 1px solid rgba(255,255,255,.16); border-radius: 8px; padding: 28px; background: #111827; box-shadow: 0 24px 80px rgba(0,0,0,.36); }
@@ -238,6 +235,9 @@
     .material-examples h4 { margin: 0 0 3px; }
     .material-example { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; margin: 0; padding: 1px 0; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 400; line-height: 1.4; }
     .material-example select { width: 7.5em; padding: 4px 6px; }
+    .material-example select option { background: var(--panel); color: var(--ink); }
+    body.experiment-page .material-example select:has(option[value=""]:checked):not(:focus) { background: #dce9fc; }
+    html[data-theme="archive"] body.experiment-page .material-example select:has(option[value=""]:checked):not(:focus) { background: #eadcc3; }
     .material-example-feedback { margin: 0; font-size: 14px; line-height: 1.35; }
     .material-example-feedback:not(:empty) { padding-top: 4px; }
     @media (min-width: 641px) {
@@ -294,6 +294,11 @@
     .material-help { width: 44px; height: 44px; flex: 0 0 44px; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--primary-dark); }
     .material-guide-dialog { width: min(560px, calc(100vw - 32px)); max-height: 85vh; overflow: auto; padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
     .material-guide-dialog::backdrop { background: rgba(8, 17, 31, .65); }
+    #evidenceSetupDialog { width: min(880px, calc(100vw - 32px)); }
+    #evidenceSetupDialog .field { margin-bottom: 4px; }
+    .plan-material-page .reading-card + .reading-card { margin-top: 12px; }
+    .variable-intro-table { font-size: inherit; }
+    html[data-theme="archive"] body.experiment-page.is-focus-mode .stage-meta { color: var(--ink); }
     .plan-parameters-page .field { margin-bottom: 2px; }
 
     .headband-guide-trigger { margin-top: 14px; }
@@ -357,12 +362,10 @@
       .time-parameter-grid { grid-template-columns: 1fr; }
       .plan-material-page .comparison-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
       .plan-material-page .comparison-card { padding: 10px; }
-      .evidence-page .readonly-plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-      .evidence-page .field { margin-bottom: 4px; }
-      .evidence-page > .panel > .panel-head { display: none; }
-      .evidence-page > .panel > .panel-body { padding: 10px 12px; }
-      .evidence-page .readonly-value { min-height: 38px; padding: 7px 9px; }
-      .evidence-page .evidence-instructions { margin-top: 8px; line-height: 1.55; }
+      #evidenceSetupDialog { padding: 16px; }
+      #evidenceSetupDialog .readonly-plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      #evidenceSetupDialog .readonly-value { min-height: 38px; padding: 7px 9px; }
+      #evidenceSetupDialog .evidence-instructions { margin-top: 8px; line-height: 1.55; }
       .evidence-page .actions { flex-direction: row; align-items: center; margin-top: 10px; }
       .plan-parameters-page > .single-step-layout > .panel > .panel-head { display: none; }
       .question-page-form .thinking-layer { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -490,11 +493,19 @@
   </header>
 
   <main id="main" class="main"></main>
-  <dialog class="material-guide-dialog" id="evidenceAdvanceDialog" aria-labelledby="evidenceAdvanceTitle">
-    <h3 id="evidenceAdvanceTitle">检测到您目前只完成了一轮，是否继续？</h3>
+  <dialog class="material-guide-dialog" id="evidenceSetupDialog" aria-labelledby="evidenceSetupTitle"></dialog>
+  <dialog class="material-guide-dialog" id="repeatEvidenceDialog" aria-labelledby="repeatEvidenceTitle">
+    <h3 id="repeatEvidenceTitle">检测到两轮使用同一实验条件，是否继续</h3>
     <form method="dialog" class="actions">
-      <button class="btn secondary" value="measure" autofocus>继续测量</button>
-      <button class="btn" value="continue">仍然进入处理信息</button>
+      <button class="btn secondary" id="editRepeatedPlanBtn" value="no" autofocus>否</button>
+      <button class="btn" id="confirmRepeatedPlanBtn" value="yes">是</button>
+    </form>
+  </dialog>
+  <dialog class="material-guide-dialog" id="evidenceAdvanceDialog" aria-labelledby="evidenceAdvanceTitle">
+    <h3 id="evidenceAdvanceTitle">检测到您目前只完成了一轮，是否继续测量？</h3>
+    <form method="dialog" class="actions">
+      <button class="btn" value="measure" autofocus>是</button>
+      <button class="btn secondary" value="continue">否</button>
     </form>
   </dialog>
 
@@ -668,7 +679,7 @@
     const MATERIAL_ITEM_COUNTS = { easy: 6, medium: 8, hard: 10 };
     const MATERIAL_DIFFICULTY_LABELS = { easy: "初级", medium: "中级", hard: "高级" };
     const LEGACY_EMOTION_ITEM_COUNTS = { easy: 4, medium: 6, hard: 8 };
-    const RETROACTIVE_INTERFERENCE_COUNTS = { easy: 4, medium: 8, hard: 12 };
+    const RETROACTIVE_INTERFERENCE_COUNTS = { easy: MATERIAL_ITEM_COUNTS.easy, medium: 8, hard: 12 };
     const SCORE_RULE = "每个完整回忆正确的项目得1分；正确率=得分/总分×100%";
 
     function rotateTake(items, start, count) {
@@ -782,7 +793,7 @@
         memory, interference: rotateTake(RETROACTIVE_WORD_POOL, difficultyIndex * 13 + index * interferenceCount, interferenceCount)
       }));
       const interferenceInstructions = {
-        easy: "请从上到下循环大声朗读这些词语，直到计时结束。",
+        easy: "请按每行从左到右、逐行向下的顺序循环大声朗读词语，直到计时结束。",
         medium: "请先正序、再倒序循环大声朗读这些词语，直到计时结束。",
         hard: "请先读奇数位置、再读偶数位置的词语，循环进行直到计时结束。"
       };
@@ -803,8 +814,8 @@
         };
       });
       return [
-        buildRound(1, "低相似干扰", pairs.map((pair) => pair.low), instruction, "请从上到下循环大声朗读这些不同类别的词语，直到计时结束。"),
-        buildRound(2, "高相似干扰", pairs.map((pair) => pair.high), instruction, "请从上到下循环大声朗读这些同类别的词语，直到计时结束。")
+        buildRound(1, "低相似干扰", pairs.map((pair) => pair.low), instruction, "请按每行从左到右、逐行向下的顺序循环大声朗读这些不同类别的词语，直到计时结束。"),
+        buildRound(2, "高相似干扰", pairs.map((pair) => pair.high), instruction, "请按每行从左到右、逐行向下的顺序循环大声朗读这些同类别的词语，直到计时结束。")
       ];
     }
 
@@ -1235,7 +1246,7 @@
       if (stepId === "question") return state.maxUnlockedStep > 0 || !getMaterialExampleError() ? 2 : 1;
       if (stepId === "hypothesis") return 0;
       if (stepId === "plan") {
-        if (!hasCompletePlanVariables()) return 0;
+        if (!hasCompletePlanVariables()) return 1;
         return 4;
       }
       if (stepId === "evidence") return 0;
@@ -1282,12 +1293,17 @@
       if (stepId === "evidence" && !await confirmEvidenceAdvance()) return;
       if (state.currentStep < steps.length - 1) {
         if (window.isGuestSession() && !await window.confirmGuestNextStep()) return;
-        window.LearningBehaviorTracker?.markStageSubmitted(steps[state.currentStep].id);
-        if (!isDeveloperMode()) state.maxUnlockedStep = Math.max(state.maxUnlockedStep || 0, state.currentStep + 1);
-        state.currentStep += 1;
-        if (!isDeveloperMode()) saveState();
-        renderApp();
+        if (stepId === "plan") return showEvidenceSetup();
+        advanceStep();
       }
+    }
+
+    function advanceStep() {
+      window.LearningBehaviorTracker?.markStageSubmitted(steps[state.currentStep].id);
+      if (!isDeveloperMode()) state.maxUnlockedStep = Math.max(state.maxUnlockedStep || 0, state.currentStep + 1);
+      state.currentStep += 1;
+      if (!isDeveloperMode()) saveState();
+      renderApp();
     }
 
     function hasText(value) {
@@ -1613,7 +1629,7 @@
         question: 3,
         hypothesis: 1,
         plan: 5,
-        evidence: 1 + Math.ceil(getEvidenceRunGroups().length / getEvidencePageSize()),
+        evidence: Math.max(1, Math.ceil(getEvidenceRunGroups().length / getEvidencePageSize())),
         analysis: 3,
         conclusion: 2,
         reflection: 3
@@ -1672,7 +1688,7 @@
         goToStep(previousStep);
       });
       document.getElementById("stepNextPage")?.addEventListener("click", () => {
-        if (stepId === "plan" && pageIndex === 0 && !PLAN_FACTORS.includes(state.fields.independentVariablePlan)) {
+        if (stepId === "plan" && pageIndex === 1 && !PLAN_FACTORS.includes(state.fields.independentVariablePlan)) {
           showStepMessage("请先选择自变量，再查看对应的实验示意。");
           return;
         }
@@ -1899,26 +1915,43 @@
       const materialPages = {
         "倒摄干扰": {
           title: "实验材料一：倒摄干扰",
-          className: "plan-material-page",
           content: () => `<div class="reading-card"><p class="material-lead">探究新学习内容是否会干扰旧知识的记忆。两种条件需要保持记忆材料难度与测试方式一致。</p><div class="comparison-grid"><article class="comparison-card"><h4>休息条件</h4><p>1. 学习记忆材料。</p><p>2. 安静休息，不学习新材料。</p><p>3. 回忆并输入目标材料。</p></article><article class="comparison-card"><h4>倒摄干扰条件</h4><p>1. 学习新的记忆材料。</p><p>2. 学习随后呈现的干扰材料。</p><p>3. 回忆并输入原目标材料。</p></article></div><p>如果两种条件得分差别不大，可以检查材料难度和干扰强度是否合适。</p></div>`
         },
         "材料相似性": {
           title: "实验材料二：相似性干扰",
-          className: "plan-material-page",
           content: () => `<div class="reading-card"><p class="material-lead">比较干扰材料与记忆材料相似程度不同时的回忆表现。</p><div class="comparison-grid"><article class="comparison-card"><h4>低相似条件</h4><p>1. 学习记忆材料。</p><p>2. 学习与目标材料相似度较低的干扰材料。</p><p>3. 回忆并输入目标材料。</p></article><article class="comparison-card"><h4>高相似条件</h4><p>1. 学习等难度的新记忆材料。</p><p>2. 学习与目标材料更相似的干扰材料。</p><p>3. 回忆并输入目标材料。</p></article></div><p>每次测试都记录得分、正确率与反应时。</p></div>`
         }
       };
       const pages = [
         {
+          title: "认识实验变量",
+          content: () => `<article class="reading-card">
+            <p>在科学探究中，我们通常需要明确三种变量：自变量、因变量和控制变量。</p>
+            <ul>
+              <li><strong>自变量（我改变什么？）：</strong>指实验中我们主动改变的因素。我们希望通过改变这个因素，看看它是否会对实验结果产生影响。</li>
+              <li><strong>因变量（我观察什么？）：</strong>指实验中我们需要观察、测量和记录的结果。我们希望了解这个结果是否会随着自变量的改变而发生变化。</li>
+              <li><strong>控制变量（我保持什么不变？）：</strong>指实验中除了自变量之外，其他可能影响实验结果、需要尽量保持一致的因素。这样可以让实验更加公平，帮助我们判断结果的变化是否由自变量引起。</li>
+            </ul>
+            <p>举个例子：假如我们想研究每天浇水的多少是否会影响植物的生长。</p>
+            <table class="variable-intro-table">
+              <thead><tr><th scope="col">变量类型</th><th scope="col">具体内容</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">自变量</th><td>每天浇水的多少</td></tr>
+                <tr><th scope="row">因变量</th><td>植物的生长高度</td></tr>
+                <tr><th scope="row">控制变量</th><td>植物的品种、光照时间、土壤类型、种植时间等</td></tr>
+              </tbody>
+            </table>
+          </article>`
+        },
+        {
           title: "变量设计",
           className: "plan-variables-page",
           content: () => `<div class="single-step-layout"><div class="panel"><div class="panel-head"><h3>变量设计</h3><p>请根据小组选择的探究因素选择变量。</p></div><div class="panel-body"><div class="field"><label>自变量（选择一种探究因素）</label><div class="plan-choice-group">${planChoices("factor", PLAN_FACTORS, "radio")}</div></div><div class="field"><label>因变量（可多选）</label><div class="plan-choice-group">${planChoices("dependent", PLAN_DEPENDENT_OPTIONS, "checkbox")}</div></div><div class="field"><label>控制变量（可多选）</label><div class="plan-choice-group">${planChoices("control", PLAN_CONTROL_OPTIONS, "checkbox")}</div><input type="text" data-plan-variable="controlOther" value="${escapeHtml(controlOther)}" placeholder="其他控制变量"></div></div></div></div>`
         },
-        PLAN_FACTORS.includes(state.fields.independentVariablePlan) ? materialPages[state.fields.independentVariablePlan] : { title: "实验材料", content: () => "<p>请返回变量设计页选择自变量。</p>" },
         {
-          title: "实验材料三：头环使用说明",
-          className: "headband-page",
-          content: () => `<article class="reading-card"><h4>头环工作原理与注意事项</h4><p>头环会在电脑上生成 3D 脑激活图。红—黄色代表脑区活动较强，蓝—冷色代表抑制或变化较弱，可辅助观察不同实验阶段的大脑活动。</p><p>使用时保持额头清洁、电极贴片贴紧；实验过程中保持专注，并记录记忆、干扰和测试阶段的颜色变化。</p><button class="btn secondary headband-guide-trigger" type="button" id="openHeadbandGuide">点击查看头环工作原理图</button></article><div class="headband-modal" id="headbandGuideModal" role="dialog" aria-modal="true" aria-label="头环工作原理" tabindex="-1"><div class="headband-modal-card"><div class="headband-modal-viewport"><img src="assets/headband-guide.webp" alt="头环工作原理示意图" width="1536" height="1024" loading="lazy" decoding="async"></div><div class="headband-modal-actions"><button class="btn secondary" type="button" data-headband-zoom="out" aria-label="缩小头环图片">−</button><button class="btn secondary" type="button" data-headband-zoom="in" aria-label="放大头环图片">＋</button><button class="btn secondary" type="button" id="closeHeadbandGuide">关闭</button></div></div></div>`
+          title: materialPages[state.fields.independentVariablePlan]?.title || "实验材料",
+          className: "plan-material-page headband-page",
+          content: () => `${materialPages[state.fields.independentVariablePlan]?.content() || "<p>请返回变量设计页选择自变量。</p>"}<article class="reading-card"><h4>实验材料三：头环使用说明</h4><p>头环会在电脑上生成 3D 脑激活图。红—黄色代表脑区活动较强，蓝—冷色代表抑制或变化较弱，可辅助观察不同实验阶段的大脑活动。</p><p>使用时保持额头清洁、电极贴片贴紧；实验过程中保持专注，并记录记忆、干扰和测试阶段的颜色变化。</p><button class="btn secondary headband-guide-trigger" type="button" id="openHeadbandGuide">点击查看头环工作原理图</button></article><div class="headband-modal" id="headbandGuideModal" role="dialog" aria-modal="true" aria-label="头环工作原理" tabindex="-1"><div class="headband-modal-card"><div class="headband-modal-viewport"><img src="assets/headband-guide.webp" alt="头环工作原理示意图" width="1536" height="1024" loading="lazy" decoding="async"></div><div class="headband-modal-actions"><button class="btn secondary" type="button" data-headband-zoom="out" aria-label="缩小头环图片">−</button><button class="btn secondary" type="button" data-headband-zoom="in" aria-label="放大头环图片">＋</button><button class="btn secondary" type="button" id="closeHeadbandGuide">关闭</button></div></div></div>`
         },
         {
           title: "实验流程确认",
@@ -1928,6 +1961,7 @@
         {
           title: "实验计划",
           className: "plan-parameters-page",
+          nextLabel: "确认实验条件",
           content: () => `<div class="single-step-layout"><div class="panel"><div class="panel-head"><h3>实验计划参数</h3><p>这些参数会直接用于搜集证据阶段。</p></div><div class="panel-body"><div class="form-grid"><div class="field"><label>实验类型</label><div class="readonly-value">${escapeHtml(PLAN_FACTORS.includes(state.fields.independentVariablePlan) ? state.fields.independentVariablePlan : "请先在变量设计页选择")}</div></div>${renderMaterialChoiceField()}<div class="field"><label>材料难度</label><select data-field="difficulty">${renderMaterialDifficultyOptions()}</select></div></div><div class="time-parameter-grid"><div class="field"><label>记忆时间（秒）</label><input type="number" min="10" max="180" data-field="memorySeconds" value="${escapeHtml(state.fields.memorySeconds)}"></div><div class="field"><label>休息时间（秒）</label><input type="number" min="5" max="240" data-field="restSeconds" value="${escapeHtml(state.fields.restSeconds)}"></div><div class="field"><label>干扰时间（秒）</label><input type="number" min="5" max="240" data-field="interferenceSeconds" value="${escapeHtml(state.fields.interferenceSeconds)}"></div></div></div></div></div>`
         }
       ];
@@ -2050,7 +2084,7 @@
         dialog.addEventListener("close", () => resolve(dialog.returnValue), { once: true });
         dialog.showModal();
       });
-      if (choice === "measure") changeStepPage("evidence", 0, getStepPageCount("evidence"));
+      if (choice === "measure") showEvidenceSetup();
       return choice === "continue";
     }
     function evidenceScore(record) {
@@ -2078,7 +2112,29 @@
       const conditions = set.rounds.map((round) => round.condition).join(" → ");
       const completed = countEvidenceRuns();
       const relaxationTime = state.fields.factor === "倒摄干扰" ? `条件内放松 ${escapeHtml(state.fields.restSeconds)}s · ` : "";
-      return `<div class="panel"><div class="panel-head"><h3>长时记忆干扰材料化实验</h3><p>参数来自制定计划，当前页面仅用于核对和开始测量。</p></div><div class="panel-body"><div class="readonly-plan-grid"><div class="field"><label>参与者</label><div class="readonly-value">${escapeHtml(state.fields.participant || state.studentId)}</div></div><div class="field"><label>下一大轮</label><div class="readonly-value">第 ${getNextEvidenceRunNumber()} 大轮</div></div><div class="field"><label>本轮条件</label><div class="readonly-value">${escapeHtml(conditions)}</div></div><div class="field"><label>实验类型</label><div class="readonly-value">${escapeHtml(state.fields.factor)}</div></div><div class="field"><label>材料与难度</label><div class="readonly-value">${escapeHtml(set.materialType)} · ${escapeHtml(pack.difficultyLabels[state.fields.difficulty] || state.fields.difficulty)}（每个条件 ${set.fullScore} 项）</div></div><div class="field"><label>阶段时间</label><div class="readonly-value">记忆 ${escapeHtml(state.fields.memorySeconds)}s · ${relaxationTime}干扰 ${escapeHtml(state.fields.interferenceSeconds)}s · 两条件之间休息 ${BETWEEN_CONDITIONS_SECONDS}s</div></div>${isEmotionFactor(state.fields.factor) ? `<div class="field"><label>情绪条件</label><div class="readonly-value">${escapeHtml(state.fields.emotionCondition)}</div></div>` : ""}</div><p class="evidence-instructions">已完成 ${completed} 大轮，建议至少完成 2 大轮。开始后连续完成两种条件，第二次提交回忆后保存整轮结果。</p><div class="actions"><button class="btn secondary" type="button" id="editPlanBtn">返回制定计划修改</button><button class="btn" type="button" id="startRunBtn">开始测量</button></div><div class="experiment-game evidence-game-shell"><div class="stage"><div class="stage-meta"><span id="phaseStatus">准备开始</span><span id="conditionStatus">${escapeHtml(state.fields.factor)}</span></div><div id="taskCard" class="task-card"><h3>长时记忆干扰实验</h3><p>点击“开始测量”进入固定材料流程。</p></div><div id="answerBox" class="answer-box"><label for="recallInput">尽可能完整写出刚才记忆过的目标材料</label><p class="recall-hint" id="recallHint">可用空格、逗号或换行分隔</p><textarea id="recallInput" aria-describedby="recallHint"></textarea><button class="btn" type="button" id="submitRecallBtn" style="width:100%;margin-top:12px;">提交本次回忆</button></div><div class="timer"><div id="timerFill" class="timer-fill"></div></div></div><aside class="game-side"><div class="stat-grid"><div class="mini-stat"><span>阶段</span><b id="phaseStat">--</b></div><div class="mini-stat"><span>剩余时间</span><b id="timeStat">--</b></div><div class="mini-stat"><span>得分</span><b id="correctStat">0</b></div><div class="mini-stat"><span>正确率</span><b id="accuracyStat">0%</b></div></div><div class="game-log"><table><thead><tr><th>序号</th><th>条件</th><th>得分</th><th>正确率</th></tr></thead><tbody id="gameLogBody"><tr><td colspan="4">尚未开始本次测量</td></tr></tbody></table></div></aside></div><div id="focusPrep" class="focus-prep" role="dialog" aria-modal="true"><div class="focus-prep-card"><h3>准备开始材料化实验</h3><p>页面将切换到低干扰模式，并尝试进入全屏。</p><p>测试阶段请根据提示输入回忆内容。</p><button class="btn" type="button" id="confirmStartRunBtn">进入实验</button><button class="btn secondary" type="button" id="cancelStartRunBtn">取消</button></div></div></div></div>`;
+      return `<h3 id="evidenceSetupTitle">确认实验条件</h3><p>确认后进入实验，页面将尝试切换到全屏。</p>
+        <div class="readonly-plan-grid">
+          <div class="field"><label>参与者</label><div class="readonly-value">${escapeHtml(state.fields.participant || state.studentId)}</div></div>
+          <div class="field"><label>下一大轮</label><div class="readonly-value">第 ${getNextEvidenceRunNumber()} 大轮</div></div>
+          <div class="field"><label>本轮条件</label><div class="readonly-value">${escapeHtml(conditions)}</div></div>
+          <div class="field"><label>自变量</label><div class="readonly-value">${escapeHtml(state.fields.factor)}</div></div>
+          <div class="field"><label>因变量</label><div class="readonly-value">${escapeHtml(state.fields.dependentVariablePlan)}</div></div>
+          <div class="field"><label>控制变量</label><div class="readonly-value">${escapeHtml(state.fields.controlVariablePlan)}</div></div>
+          <div class="field"><label>材料与难度</label><div class="readonly-value">${escapeHtml(set.materialType)} · ${escapeHtml(pack.difficultyLabels[state.fields.difficulty] || state.fields.difficulty)}（每个条件 ${set.fullScore} 项）</div></div>
+          <div class="field"><label>阶段时间</label><div class="readonly-value">记忆 ${escapeHtml(state.fields.memorySeconds)}s · ${relaxationTime}干扰 ${escapeHtml(state.fields.interferenceSeconds)}s · 两条件之间休息 ${BETWEEN_CONDITIONS_SECONDS}s</div></div>
+        </div>
+        <p class="evidence-instructions">已完成 ${completed} 大轮，建议至少完成 2 大轮。开始后连续完成两种条件，第二次提交回忆后保存整轮结果。</p>
+        <div class="actions"><button class="btn secondary" type="button" id="editPlanBtn">返回制定计划修改</button><button class="btn" type="button" id="confirmStartRunBtn" autofocus>确认并开始实验</button></div>`;
+    }
+    function renderEvidenceGame() {
+      return `<div class="experiment-game evidence-game-shell">
+          <div class="stage"><div class="stage-meta"><span id="phaseStatus">准备开始</span><span id="conditionStatus">${escapeHtml(state.fields.factor)}</span></div>
+          <div id="taskCard" class="task-card"></div>
+          <div id="answerBox" class="answer-box"><label for="recallInput">尽可能完整写出刚才记忆过的目标材料</label><p class="recall-hint" id="recallHint">可用空格、逗号或换行分隔</p><textarea id="recallInput" aria-describedby="recallHint"></textarea><button class="btn" type="button" id="submitRecallBtn" style="width:100%;margin-top:12px;">提交本次回忆</button></div>
+          <div class="timer"><div id="timerFill" class="timer-fill"></div></div></div>
+        <aside class="game-side"><div class="stat-grid"><div class="mini-stat"><span>阶段</span><b id="phaseStat">--</b></div><div class="mini-stat"><span>剩余时间</span><b id="timeStat">--</b></div><div class="mini-stat"><span>得分</span><b id="correctStat">0</b></div><div class="mini-stat"><span>正确率</span><b id="accuracyStat">0%</b></div></div>
+          <div class="game-log"><table><thead><tr><th>序号</th><th>条件</th><th>得分</th><th>正确率</th></tr></thead><tbody id="gameLogBody"><tr><td colspan="4">尚未开始本次测量</td></tr></tbody></table></div></aside>
+      </div>`;
     }
     function renderEvidenceResultCard(group) {
       if (group.number) {
@@ -2101,12 +2157,16 @@
     function renderPagedEvidenceStep() {
       const groups = getEvidenceRunGroups();
       const pageSize = getEvidencePageSize();
-      const pages = [{ title: groups.length ? "继续搜集证据" : "开始搜集证据", className: "evidence-page", content: renderEvidenceSetup }];
+      const pages = [];
       for (let index = 0; index < groups.length; index += pageSize) {
         const pageGroups = groups.slice(index, index + pageSize);
-        pages.push({ title: `测量结果 ${Math.floor(index / pageSize) + 1}/${Math.ceil(groups.length / pageSize)}`, className: "evidence-results-page", content: () => `<div class="run-results-grid">${pageGroups.map(renderEvidenceResultCard).join("")}</div><div class="actions"><button class="btn secondary" type="button" id="continueEvidenceBtn">继续测量</button></div>` });
+        pages.push({ title: `测量结果 ${Math.floor(index / pageSize) + 1}/${Math.ceil(groups.length / pageSize)}`, content: () => `<div class="run-results-grid">${pageGroups.map(renderEvidenceResultCard).join("")}</div>` });
       }
-      return renderPagedStep("evidence", pages);
+      if (!pages.length) pages.push({ title: "搜集证据", content: () => "" });
+      return renderPagedStep("evidence", pages.map((page) => ({
+        ...page, className: "evidence-page",
+        content: () => `<div class="evidence-overview">${page.content()}<div class="actions"><button class="btn secondary" type="button" id="continueEvidenceBtn">${groups.length ? "继续测量" : "开始测量"}</button></div></div>${renderEvidenceGame()}`
+      })));
     }
 
     function renderEvidenceStep() {
@@ -2378,31 +2438,65 @@
       });
     }
     function bindGameEvents() {
-      document.getElementById("continueEvidenceBtn")?.addEventListener("click", () => changeStepPage("evidence", 0, getStepPageCount("evidence")));
-      const startButton = document.getElementById("startRunBtn");
-      if (!startButton) return;
-      startButton.addEventListener("click", showFocusPrep);
-      document.getElementById("confirmStartRunBtn")?.addEventListener("click", startRun);
-      document.getElementById("cancelStartRunBtn")?.addEventListener("click", hideFocusPrep);
+      document.getElementById("continueEvidenceBtn")?.addEventListener("click", showEvidenceSetup);
       document.getElementById("submitRecallBtn")?.addEventListener("click", submitRecall);
-      document.getElementById("editPlanBtn")?.addEventListener("click", () => {
-        setStepPageIndex("plan", getStepPageCount("plan") - 1);
-        goToStep(steps.findIndex((step) => step.id === "plan"));
-      });
       updateGameUi();
     }
-    function showFocusPrep() { document.getElementById("focusPrep").classList.add("is-visible"); }
-    function hideFocusPrep() { document.getElementById("focusPrep").classList.remove("is-visible"); }
-    function startRun() {
-      if (session) return;
-      if (!PLAN_FACTORS.includes(state.fields.factor) || state.fields.independentVariablePlan !== state.fields.factor) {
-        hideFocusPrep();
-        setStepPageIndex("plan", 0);
-        goToStep(steps.findIndex((step) => step.id === "plan"));
-        showStepMessage("请先在变量设计页选择当前可用的实验类型。");
+    function showEvidenceSetup() {
+      const dialog = document.getElementById("evidenceSetupDialog");
+      if (session || dialog.open) return;
+      if (!PLAN_FACTORS.includes(state.fields.factor) || !validateStep("plan")) {
+        editEvidencePlan(getIncompleteStepPage("plan"));
+        showStepMessage("请先完成制定计划，再开始测量。");
         return;
       }
-      hideFocusPrep();
+      dialog.innerHTML = renderEvidenceSetup();
+      document.getElementById("editPlanBtn").onclick = () => {
+        dialog.close();
+        if (steps[state.currentStep].id === "evidence") editEvidencePlan(1);
+      };
+      const confirm = () => {
+        dialog.close();
+        if (steps[state.currentStep].id === "plan") advanceStep();
+        startRun();
+      };
+      document.getElementById("confirmStartRunBtn").onclick = () => {
+        if (!repeatsLastEvidenceConditions()) return confirm();
+        const repeatDialog = document.getElementById("repeatEvidenceDialog");
+        document.getElementById("confirmRepeatedPlanBtn").onclick = (event) => {
+          event.preventDefault();
+          repeatDialog.close();
+          confirm();
+        };
+        document.getElementById("editRepeatedPlanBtn").onclick = (event) => {
+          event.preventDefault();
+          repeatDialog.close();
+          dialog.close();
+          editEvidencePlan(1);
+        };
+        repeatDialog.showModal();
+      };
+      dialog.showModal();
+    }
+    function editEvidencePlan(pageIndex) {
+      setStepPageIndex("plan", pageIndex);
+      goToStep(steps.findIndex((step) => step.id === "plan"));
+    }
+    function repeatsLastEvidenceConditions() {
+      const fields = state.fields;
+      const participant = String(fields.participant || state.studentId);
+      const lastRun = getEvidenceRunGroups().findLast(({ number, records: [first] }) => number && String(first.participant) === participant);
+      if (!lastRun) return false;
+      const [previous] = lastRun.records;
+      const material = previous.materialChoice || PLAN_MATERIAL_OPTIONS[previous.factor]?.find((option) => option.label === previous.materialType)?.value;
+      const normalizedVariables = (value) => String(value || "").split("、").map((item) => item.trim()).filter(Boolean).sort().join("、");
+      return previous.factor === fields.factor && material === getSelectedMaterialChoice().value &&
+        previous.difficulty === fields.difficulty && ["dependentVariablePlan", "controlVariablePlan"].every((key) =>
+          hasText(previous[key]) && normalizedVariables(previous[key]) === normalizedVariables(fields[key])
+        );
+    }
+    function startRun() {
+      if (session) return;
       clearTimers();
       const participant = state.fields.participant || state.studentId;
       const pack = getSelectedMaterialPack();
@@ -2413,6 +2507,7 @@
         number: getNextEvidenceRunNumber(), participant, factor: state.fields.factor,
         materialChoice: getSelectedMaterialChoice().value, materialSource: getSelectedMaterialSource(),
         materialType: set.materialType, difficulty: state.fields.difficulty,
+        dependentVariablePlan: state.fields.dependentVariablePlan, controlVariablePlan: state.fields.controlVariablePlan,
         difficultyLabel: pack.difficultyLabels[state.fields.difficulty] || state.fields.difficulty,
         memorySeconds: clamp(Number(state.fields.memorySeconds), 10, 180, 60),
         restSeconds: clamp(Number(state.fields.restSeconds), 5, 240, 180),
@@ -2447,9 +2542,7 @@
       return leftItems.length === rightItems.length && leftItems.every((item, index) => item === rightItems[index]);
     }
     function findVariantIndex(roundDefinition, record) {
-      return roundDefinition.variants.findIndex((variant) =>
-        sameMaterialItems(record.memoryItems, variant.memory) && sameMaterialItems(record.interferenceItems, variant.interference || [])
-      );
+      return roundDefinition.variants.findIndex((variant) => sameMaterialItems(record.memoryItems, variant.memory));
     }
     function chooseRandom(items) {
       return items[Math.floor(Math.random() * items.length)];
@@ -2630,6 +2723,7 @@
         runId: `${session.id}:${session.round}`, measurementId: session.id,
         studentName: state.studentName, studentAge: state.studentAge, studentId: state.studentId, groupId: state.groupId,
         participant: session.participant, round: session.round, factor: session.factor,
+        dependentVariablePlan: session.dependentVariablePlan, controlVariablePlan: session.controlVariablePlan,
         materialChoice: session.materialChoice, materialSource: session.materialSource, materialType: session.materialType,
         difficulty: session.difficulty, difficultyLabel: session.difficultyLabel, condition: session.condition, videoCondition: "", videoSrc: "",
         memorySeconds: session.memorySeconds, restSeconds: session.restSeconds, interferenceSeconds: session.interferenceSeconds,

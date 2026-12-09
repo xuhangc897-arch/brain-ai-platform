@@ -96,7 +96,7 @@ assert(!plan.includes('data-field="independentVariablePlan"') && !plan.includes(
 assert(!plan.includes("interferenceStagePlan") && !plan.includes("请补充干扰阶段参与者需要做的事情"), "removed interference-stage prompt must not render");
 assert(!plan.includes("参与者编号") && !plan.includes("固定材料条件数"), "removed plan parameters must not render");
 assert(source.includes("plan: 5"), "plan pagination must contain five pages");
-assert(source.includes('if (!hasCompletePlanVariables()) return 0;') && source.includes('setStepPageIndex("plan", 0);'), "plan corrections must return to variable design on the first page");
+assert(source.includes('if (!hasCompletePlanVariables()) return 1;') && source.includes('editEvidencePlan(1);'), "plan corrections must return to variable design after the introduction");
 assert(source.includes('const PLAN_FACTORS = ["倒摄干扰", "材料相似性"]'), "only two factors may be chosen for new runs");
 assert(source.includes('buildRound(1, "休息条件"') && source.includes('buildRound(2, "倒摄干扰条件"'), "retroactive rounds must retain rest then new-material interference");
 assert(source.includes('buildRound(1, "低相似干扰"') && source.includes('buildRound(2, "高相似干扰"'), "similarity rounds must retain low then high similarity interference");
@@ -117,9 +117,10 @@ const planContext = {
 };
 vm.runInNewContext(`${materialBuilders}\n${materialChoice}\n${planFlowSource}\n${plan}`, planContext);
 const planPages = vm.runInNewContext('renderPagedPlanStep()', planContext);
-assert.deepStrictEqual(Array.from(planPages, (page) => page.title), ["变量设计", "实验材料一：倒摄干扰", "实验材料三：头环使用说明", "实验流程确认", "实验计划"]);
-assert(planPages[1].content().includes("安静休息，不学习新材料"), "retroactive material must retain its original conditions");
-assert(planPages[0].content().includes('type="radio"') && planPages[0].content().includes('type="checkbox"') && planPages[0].content().includes('placeholder="其他控制变量"'), "variable page must render choice and fill-in inputs");
+assert.deepStrictEqual(Array.from(planPages, (page) => page.title), ["认识实验变量", "变量设计", "实验材料一：倒摄干扰", "实验流程确认", "实验计划"]);
+assert.match(planPages[0].content(), /<table[^>]*>[\s\S]*每天浇水的多少[\s\S]*植物的生长高度[\s\S]*种植时间等/);
+assert(planPages[2].content().includes("安静休息，不学习新材料") && planPages[2].content().includes('id="openHeadbandGuide"'), "material and headband instructions must share a page");
+assert(planPages[1].content().includes('type="radio"') && planPages[1].content().includes('type="checkbox"') && planPages[1].content().includes('placeholder="其他控制变量"'), "variable page must render choice and fill-in inputs");
 const retroactiveFlow = planPages[3].content();
 assert(retroactiveFlow.includes("休息条件") && retroactiveFlow.includes("倒摄干扰条件") && !retroactiveFlow.includes("高相似条件"));
 assert(planContext.planFlow.orders.every((order) => order.slice().sort().join() === "0,1,2" && order.join() !== "0,1,2"), "both exercises must start unsolved");
@@ -128,8 +129,8 @@ assert(!Object.keys(planFields).some((field) => field.startsWith("planFlow")), "
 planFields.independentVariablePlan = "材料相似性";
 planContext.planFlow = null;
 const similarityPages = vm.runInNewContext('renderPagedPlanStep()', planContext);
-assert.strictEqual(similarityPages[1].title, "实验材料二：相似性干扰");
-assert(similarityPages[1].content().includes("相似度较低的干扰材料"));
+assert.strictEqual(similarityPages[2].title, "实验材料二：相似性干扰");
+assert(similarityPages[2].content().includes("相似度较低的干扰材料"));
 const similarityFlow = similarityPages[3].content();
 assert(similarityFlow.includes("低相似条件") && similarityFlow.includes("高相似条件") && !similarityFlow.includes("休息条件"));
 assert(!planPages[4].content().includes('data-field="factor"') && !planPages[4].content().includes('data-field="emotionCondition"'), "parameter page must not repeat factor or emotion controls");
@@ -142,7 +143,7 @@ const expectedChoices = {
   "倒摄干扰": [["letters", "无意义三字母串", /^[A-Z]{3}$/u], ["numbers", "三位数字组", /^[1-9]{3}$/u]],
   "材料相似性": [["mixed", "高频双字具体名词", /^\p{Script=Han}{2}$/u], ["single", "高频单字名词", /^\p{Script=Han}$/u]]
 };
-const difficulties = [["easy", 6, 4], ["medium", 8, 8], ["hard", 10, 12]];
+const difficulties = [["easy", 6, 6], ["medium", 8, 8], ["hard", 10, 12]];
 for (const [factor, choices] of Object.entries(expectedChoices)) {
   const options = vm.runInNewContext(`PLAN_MATERIAL_OPTIONS[${JSON.stringify(factor)}]`, materialContext);
   assert.deepStrictEqual(Array.from(options, (choice) => choice.value), choices.map(([value]) => value));
@@ -271,6 +272,7 @@ assert(evidence.includes("readonly-plan-grid"), "evidence setup must display rea
 assert(evidence.includes("下一大轮") && evidence.includes("第 ${getNextEvidenceRunNumber()} 大轮"), "evidence setup must show an automatic measurement number");
 assert(evidence.includes("返回制定计划修改"), "evidence setup must link back to the plan");
 assert(!evidence.includes("roundSelect") && !evidence.includes("participantInput") && !evidence.includes("emotionConditionSelect"), "evidence setup must not duplicate editable plan controls");
+assert(source.includes('id="evidenceSetupDialog"') && !evidence.includes("content: renderEvidenceSetup"), "evidence setup must open as a dialog");
 assert(source.includes("getEvidenceRunGroups") && source.includes("getEvidencePageSize") && source.includes("groups.slice(index, index + pageSize)"), "evidence results must be grouped and paged at no more than three per page");
 const pairedEvidence = sliceBetween("function getEvidenceRunGroups()", "function getEvidencePageSize()");
 const evidenceDifferences = sliceBetween("function summarizeEvidenceDifferences(runs)", "function renderPagedAnalysisStep()");
@@ -297,6 +299,63 @@ evidenceContext.state.records.push(
   { ...record, measurementId: "new-scale", round: 2, fullScore: 6, score: 3 }
 );
 assert.strictEqual(vm.runInNewContext('summarizeEvidenceDifferences(getEvidenceRunGroups().filter((group) => group.number)).length', evidenceContext), 3, "historic and current scores at the same difficulty must retain separate scales");
+const variableSelections = { dependentVariablePlan: "得分", controlVariablePlan: "测试方式、记忆时间" };
+Object.assign(evidenceContext.state.fields, { difficulty: "easy", materialChoice: "letters", ...variableSelections });
+evidenceContext.getSelectedMaterialChoice = () => ({ value: evidenceContext.state.fields.materialChoice });
+vm.runInNewContext(sliceBetween("function repeatsLastEvidenceConditions()", "function startRun()"), evidenceContext);
+const repeatsLastRun = () => vm.runInNewContext("repeatsLastEvidenceConditions()", evidenceContext);
+assert.strictEqual(repeatsLastRun(), false, "older records lack the selected variables needed for an exact match");
+evidenceContext.state.records.slice(-2).forEach((entry) => Object.assign(entry, variableSelections));
+evidenceContext.state.fields.controlVariablePlan = "记忆时间、测试方式";
+assert.strictEqual(repeatsLastRun(), true, "same selections match regardless of order");
+for (const [field, value] of [["factor", "材料相似性"], ["materialChoice", "numbers"], ["difficulty", "medium"], ["dependentVariablePlan", "正确率"], ["controlVariablePlan", "测试环境"]]) {
+  const original = evidenceContext.state.fields[field];
+  evidenceContext.state.fields[field] = value;
+  assert.strictEqual(repeatsLastRun(), false, `changing ${field} must allow a different round`);
+  evidenceContext.state.fields[field] = original;
+}
+evidenceContext.state.records.push(...evidenceContext.state.records.slice(-2).map((entry) => ({
+  ...entry, measurementId: "latest", difficulty: "hard"
+})));
+assert.strictEqual(repeatsLastRun(), false, "comparison must use the previous round even when an earlier round matches");
+const setupDialog = { open: false, showModal() { this.open = true; }, close() { this.open = false; } };
+const repeatDialog = { ...setupDialog };
+const dialogElements = {
+  evidenceSetupDialog: setupDialog, repeatEvidenceDialog: repeatDialog, editPlanBtn: {},
+  confirmStartRunBtn: {}, confirmRepeatedPlanBtn: {}, editRepeatedPlanBtn: {}
+};
+const setupCalls = [];
+const setupContext = {
+  document: { getElementById: (id) => dialogElements[id] },
+  session: null, state: { currentStep: 0, fields: { factor: record.factor } },
+  steps: [{ id: "plan" }, { id: "evidence" }], PLAN_FACTORS: [record.factor],
+  renderEvidenceSetup: () => "setup", validateStep: () => true,
+  repeatsLastEvidenceConditions: () => false, setStepPageIndex: (...args) => setupCalls.push(args),
+  goToStep: (index) => { setupContext.state.currentStep = index; },
+  advanceStep: () => { setupContext.state.currentStep += 1; },
+  startRun: () => setupCalls.push("start")
+};
+vm.runInNewContext(sliceBetween("function showEvidenceSetup()", "function repeatsLastEvidenceConditions()"), setupContext);
+setupContext.showEvidenceSetup();
+assert(setupDialog.open && setupContext.state.currentStep === 0 && !setupCalls.length);
+dialogElements.editPlanBtn.onclick();
+assert(!setupDialog.open && setupContext.state.currentStep === 0 && !setupCalls.length);
+setupContext.showEvidenceSetup();
+dialogElements.confirmStartRunBtn.onclick();
+assert(!setupDialog.open && setupContext.state.currentStep === 1);
+assert.deepStrictEqual(setupCalls.splice(0), ["start"]);
+setupContext.repeatsLastEvidenceConditions = () => true;
+setupContext.showEvidenceSetup();
+dialogElements.confirmStartRunBtn.onclick();
+assert(repeatDialog.open && !setupCalls.length);
+dialogElements.editRepeatedPlanBtn.onclick({ preventDefault() {} });
+assert(!repeatDialog.open && !setupDialog.open && setupContext.state.currentStep === 0);
+assert.deepStrictEqual(setupCalls.splice(0), [["plan", 1]]);
+setupContext.showEvidenceSetup();
+dialogElements.confirmStartRunBtn.onclick();
+dialogElements.confirmRepeatedPlanBtn.onclick({ preventDefault() {} });
+assert(!repeatDialog.open && !setupDialog.open && setupContext.state.currentStep === 1);
+assert.deepStrictEqual(setupCalls, ["start"]);
 assert(source.includes("const BETWEEN_CONDITIONS_SECONDS = 30;") && source.includes('runPhase("betweenConditions")'), "first recall must start the fixed rest before the second condition");
 assert(source.includes("state.records = [...previousRecords, session.firstRecord, record]"), "both condition records must be committed together");
 const judgmentSource = sliceBetween("function renderConclusionJudgment(field)", "function renderPagedConclusionStep()");

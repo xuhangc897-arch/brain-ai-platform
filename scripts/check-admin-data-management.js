@@ -26,14 +26,29 @@ function createMock(initial, currentUid = "teacher-1") {
       let offset = 0;
       let maximum = Infinity;
       let order = null;
+      let fields = null;
       return {
         orderBy(key, direction) { order = { key, direction }; return this; },
         skip(value) { offset = Number(value) || 0; return this; },
         limit(value) { maximum = Number(value) || 0; return this; },
+        field(value) { fields = value; return this; },
         async get() {
           let values = Array.from(store.values()).filter((item) => matches(item, condition));
           if (order) values.sort((left, right) => String(left[order.key] || "").localeCompare(String(right[order.key] || "")) * (order.direction === "desc" ? -1 : 1));
-          return { data: clone(values.slice(offset, offset + maximum)) };
+          let page = values.slice(offset, offset + maximum);
+          if (fields) page = page.map((item) => {
+            const projected = { _id: item._id };
+            for (const field of Object.keys(fields)) {
+              const keys = field.split(".");
+              const value = keys.reduce((parent, key) => parent?.[key], item);
+              if (value === undefined) continue;
+              let target = projected;
+              for (const key of keys.slice(0, -1)) target = target[key] ||= {};
+              target[keys.at(-1)] = value;
+            }
+            return projected;
+          });
+          return { data: clone(page) };
         }
       };
     }
@@ -164,12 +179,32 @@ function baseData() {
   assert.strictEqual((await submissionAdmin.main({ studentName: "其他同学" })).records.length, 0);
   const bulkMock = createMock({
     teachers: [{ _id: "t1", uid: "teacher-1", active: true, role: "teacher" }],
-    experiment_submissions: Array.from({ length: 501 }, (_, index) => ({ _id: `bulk-${index}`, studentId: "001", studentName: index === 500 ? "目标学生" : "普通学生", experimentId: "screening", uploadedAt: "2026-08-08T10:30:00.000Z" })),
-    experimentRecords: []
+    students: [{ _id: "s1", studentId: "001", name: "更新姓名", class: "三班", group: "1组" }],
+    experiment_submissions: Array.from({ length: 501 }, (_, index) => ({
+      _id: `bulk-${index}`, studentId: index === 500 ? "101" : "001", studentName: index === 500 ? "历史学生" : "旧姓名",
+      experimentId: "screening", experimentResults: { answered: 12 }, uploadedAt: "2026-08-08T10:30:00.000Z"
+    })),
+    experimentRecords: [{ _id: "legacy-run", recordType: "submission", module: "memory", studentId: "001",
+      uploadedAt: { $date: "2026-08-09T10:30:00.000Z" }, data: { submitAction: "generateReport", fullState: { records: [{}, {}] } } }]
   });
   const bulkAdmin = load("cloudfunctions/getExperimentSubmissionsAdmin/index.js", bulkMock.sdk);
-  assert.strictEqual((await bulkAdmin.main({ exportAll: true })).records.length, 501);
-  assert.strictEqual((await bulkAdmin.main({ studentName: "目标" })).records.length, 1);
+  const firstRecordPage = await bulkAdmin.main({ exportAll: true });
+  assert.strictEqual(firstRecordPage.records.length, 30);
+  assert.strictEqual(firstRecordPage.total, 502);
+  assert.strictEqual(firstRecordPage.records[0].recordId, "legacy-run");
+  assert.strictEqual(firstRecordPage.records[0].detailCount, 2);
+  assert.strictEqual(firstRecordPage.records[0].submitAction, "generateReport");
+  assert.strictEqual(firstRecordPage.records[1].detailCount, 12);
+  assert(firstRecordPage.records.every((record) => !record.data && !record.payload));
+  const secondPage = await bulkAdmin.main({ skip: 30 });
+  assert.strictEqual(secondPage.records.length, 30);
+  assert.strictEqual(secondPage.total, 502);
+  assert.strictEqual(new Set([...firstRecordPage.records, ...secondPage.records].map((record) => record.recordId)).size, 60);
+  const filtered = await bulkAdmin.main({ module: "screening", studentName: "更新", studentId: "00", className: "三", groupName: "1", skip: 480 });
+  assert.strictEqual(filtered.total, 500);
+  assert.strictEqual(filtered.records.length, 20);
+  assert.strictEqual((await bulkAdmin.main({ studentName: "历史" })).total, 1);
+  assert.strictEqual((await bulkAdmin.main({ studentName: "旧姓名" })).total, 0);
   const aiAdmin = load("cloudfunctions/getAiChatRecordsAdmin/index.js", mock.sdk);
   assert.strictEqual((await aiAdmin.main({ studentName: "王同学", sourceModule: "memory" })).records.length, 1);
   assert.strictEqual((await aiAdmin.main({ groupName: "1" })).records.length, 1);
@@ -239,14 +274,14 @@ function baseData() {
   vm.runInContext("exportStudents()", studentPage);
   assert.strictEqual(exportedWorkbook, null, "空筛选结果不应生成文件");
 
-  const recordQueryCode = dashboardSource.slice(dashboardSource.indexOf("    function withCurrentProfile(record)"), dashboardSource.indexOf("    async function loadRecords()"));
+  const recordQueryCode = dashboardSource.slice(dashboardSource.indexOf("    function withCurrentProfile("), dashboardSource.indexOf("    async function loadRecords("));
   const oldRecord = { studentId: "105", studentName: "旧姓名", className: "旧班", groupName: "1组", createdAt: "2026-08-08T10:30:00.000Z",
     data: { studentId: "105", studentName: "旧姓名", className: "旧班", groupName: "1组", fullState: { studentId: "105", studentName: "旧姓名", className: "旧班", groupName: "1组" } } };
   const recordPage = { studentProfiles: new Map([["105", { studentId: "105", name: "新姓名", class: "三班", group: "2组" }]]),
     window: { app: { async callFunction({ data }) { assert.strictEqual(data.studentId, "105"); return { result: { ok: true, records: [clone(oldRecord), { studentId: "1105", studentName: "新姓名" }] } }; } } } };
   vm.createContext(recordPage);
-  const queryRecords = vm.runInContext(`${recordQueryCode}\nfetchRecords`, recordPage);
-  const linkedRecords = await queryRecords({ module: "memory", recordType: "submission", studentId: "", studentName: "新姓", className: "", groupName: "", limit: 100 });
+  const queryRecords = vm.runInContext(`${recordQueryCode}\nfetchAiRecords`, recordPage);
+  const linkedRecords = await queryRecords({ module: "aiChat", recordType: "submission", studentId: "", studentName: "新姓", className: "", groupName: "", limit: 100 });
   assert.strictEqual(linkedRecords.length, 1);
   assert.strictEqual(linkedRecords[0].studentName, "新姓名");
   assert.strictEqual(linkedRecords[0].className, "三班");
@@ -254,13 +289,31 @@ function baseData() {
   assert.strictEqual(linkedRecords[0].data.fullState.studentName, "新姓名");
   assert.strictEqual(linkedRecords[0].data.fullState.groupName, "2组");
   assert.strictEqual(oldRecord.studentName, "旧姓名");
-  const allRecordsPage = { studentProfiles: new Map(), window: { app: { async callFunction({ data }) {
-    assert.strictEqual(data.exportAll, true);
-    return { result: { ok: true, records: Array.from({ length: 105 }, (_, index) => ({ studentId: String(index) })) } };
+  const actions = [];
+  const exportPage = { studentProfiles: new Map(), TextDecoder, atob, window: { app: { async callFunction({ name, data }) {
+    assert.strictEqual(name, "getExperimentSubmissionsAdmin");
+    actions.push(data.action);
+    const result = await bulkAdmin.main(data);
+    assert(Buffer.byteLength(JSON.stringify(JSON.stringify(result))) < 6_000_000, "CloudBase 响应连同 JSON 转义须低于 6MB");
+    return { result };
   } } } };
-  vm.createContext(allRecordsPage);
-  const allRecords = vm.runInContext(`${recordQueryCode}\nfetchRecords`, allRecordsPage);
-  assert.strictEqual((await allRecords({ module: "duel", recordType: "submission", studentId: "", studentName: "", className: "", groupName: "", limit: 100 })).length, 105);
+  vm.createContext(exportPage);
+  const exportRecords = vm.runInContext(`${recordQueryCode}\nfetchExperimentExport`, exportPage);
+  const exported = await exportRecords({ recordType: "submission", studentName: "更新" });
+  assert.strictEqual(exported.length, 501, "导出须跨引用分页读取全部筛选结果");
+  assert.strictEqual(new Set(exported.map((record) => record.recordId)).size, 501);
+  assert.strictEqual(exported[0].data.fullState.records.length, 2);
+  assert.strictEqual(exported[1].data.fullState.answered, 12);
+  assert.strictEqual(actions.filter((action) => action === "references").length, 2);
+
+  const longAnswer = '汉字😀"\\\n'.repeat(530_000);
+  bulkMock.stores.experiment_submissions.get("bulk-500").answers = { question: longAnswer };
+  const largeExport = await exportRecords({ studentName: "历史" });
+  assert.strictEqual(largeExport.length, 1);
+  assert.strictEqual(largeExport[0].data.fullState.fields.question, longAnswer);
+  assert(actions.filter((action) => action === "chunk").length > 1);
+  bulkMock.setUid("");
+  assert.strictEqual((await bulkAdmin.main({ action: "details", references: [{ recordId: "bulk-500", sourceCollection: "experiment_submissions" }] })).code, "FORBIDDEN");
   const duelSheetCode = dashboardSource.slice(dashboardSource.indexOf("    function buildDuelTrialSheet("), dashboardSource.indexOf("    async function exportExcel()"));
   const duelSheet = vm.runInNewContext(`${duelSheetCode}\nbuildDuelTrialSheet`, {});
   const duelRows = duelSheet([{ module: "duel", studentId: "105", recordId: "run-1", data: { experimentResults: {

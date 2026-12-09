@@ -163,6 +163,14 @@
       border-radius: 14px;
     }
 
+    .record-pagination:not([hidden]) {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
@@ -1025,6 +1033,11 @@
       <div class="table-wrap" id="tableWrap">
         <div class="empty">暂无数据</div>
       </div>
+      <nav class="record-pagination" id="recordPagination" aria-label="实验记录分页" hidden>
+        <button class="btn secondary" id="recordPrevBtn" type="button">上一页</button>
+        <span id="recordPageStatus" aria-live="polite"></span>
+        <button class="btn secondary" id="recordNextBtn" type="button">下一页</button>
+      </nav>
     </section>
   </main>
 
@@ -1111,6 +1124,10 @@
     const diagnosisHistoryOption = document.getElementById("diagnosisHistoryOption");
     const resetBtn = document.getElementById("resetBtn");
     const exportBtn = document.getElementById("exportBtn");
+    const recordPagination = document.getElementById("recordPagination");
+    const recordPrevBtn = document.getElementById("recordPrevBtn");
+    const recordNextBtn = document.getElementById("recordNextBtn");
+    const recordPageStatus = document.getElementById("recordPageStatus");
     const addRecordBtn = document.getElementById("addRecordBtn");
     const detailDialog = document.getElementById("detailDialog");
     const detailContent = document.getElementById("detailContent");
@@ -1170,6 +1187,10 @@
     let pendingDeleteRecord = null;
     let pendingEditRecord = null;
     let currentRecordView = "submissions";
+    const RECORD_PAGE_SIZE = 30;
+    let recordPage = 0;
+    let recordPageQuery = null;
+    let detailRequest = 0;
     const DEFAULT_RECORD_DATA = Object.freeze({
       answers: {}, experimentResults: {}, knowledgeQuiz: { attempts: [] },
       knowledgeAssessment: { schemaVersion: 2, T0: null, T1: null, T2: null, T3: null, T4: null, T5: null },
@@ -1265,8 +1286,7 @@
       studentProfiles = profiles;
     }
 
-    function withCurrentProfile(record) {
-      const profile = studentProfiles.get(String(record.studentId || ""));
+    function withCurrentProfile(record, profile = studentProfiles.get(String(record.studentId || ""))) {
       if (!profile) return record;
       const originalGroup = record.groupName;
       const visited = new Set();
@@ -1290,12 +1310,7 @@
         !String(payload[key] || "").trim() || String(record[key] || "").toLocaleLowerCase().includes(String(payload[key]).trim().toLocaleLowerCase()));
     }
 
-    async function fetchRecords(payload) {
-      const functionName = payload.module === "aiChat"
-        ? "getAiChatRecordsAdmin"
-        : payload.recordType === "submission"
-          ? "getExperimentSubmissionsAdmin"
-          : "getExperimentRecords";
+    async function fetchAiRecords(payload) {
       const personKeys = ["studentId", "studentName", "className", "groupName"];
       const hasPersonFilter = personKeys.some((key) => String(payload[key] || "").trim());
       const matchedIds = hasPersonFilter ? Array.from(studentProfiles.values()).filter((student) =>
@@ -1310,19 +1325,67 @@
       const batches = [];
       for (let index = 0; index < requests.length; index += 10) {
         batches.push(...await Promise.all(requests.slice(index, index + 10).map(async (request) => {
-          const response = await window.app.callFunction({ name: functionName, data: request });
+          const response = await window.app.callFunction({ name: "getAiChatRecordsAdmin", data: request });
           const result = response && (response.result || response);
           if (!result || !result.ok) throw new Error((result && result.message) || "读取实验记录失败");
           const items = Array.isArray(result.records) ? result.records : [];
           return hasPersonFilter ? items.filter((record) => String(record.studentId) === String(request.studentId)) : items;
         })));
       }
-      const matched = batches.flat().map(withCurrentProfile).filter((record) => matchesCurrentProfile(record, payload));
+      const matched = batches.flat().map((record) => withCurrentProfile(record)).filter((record) => matchesCurrentProfile(record, payload));
       if (hasPersonFilter) matched.sort((left, right) => Date.parse(right.uploadedAt || right.createdAt || 0) - Date.parse(left.uploadedAt || left.createdAt || 0));
       return matched;
     }
 
-    async function loadRecords() {
+    async function requestExperimentRecords(data) {
+      const response = await window.app.callFunction({ name: "getExperimentSubmissionsAdmin", data });
+      const result = response && (response.result || response);
+      if (!result?.ok) throw new Error(result?.message || "读取实验记录失败。");
+      return result;
+    }
+
+    function recordReference({ recordId, sourceCollection }) {
+      return { recordId, sourceCollection };
+    }
+
+    async function loadRecordChunked(reference) {
+      const decoder = new TextDecoder();
+      const parts = [];
+      let offset = 0;
+      let version;
+      do {
+        const result = await requestExperimentRecords({ ...reference, action: "chunk", offset, version });
+        const bytes = Uint8Array.from(atob(result.chunk), (character) => character.charCodeAt(0));
+        offset = result.nextOffset;
+        version = result.version;
+        parts.push(decoder.decode(bytes, { stream: offset !== null }));
+      } while (offset !== null);
+      return JSON.parse(parts.join(""));
+    }
+
+    async function loadRecordBatch(references) {
+      const items = [];
+      while (items.length < references.length) {
+        const pending = references.slice(items.length, items.length + 8);
+        const result = await requestExperimentRecords({ action: "details", references: pending });
+        if (result.records.length) items.push(...result.records);
+        else items.push(await loadRecordChunked(pending[0]));
+      }
+      return items;
+    }
+
+    async function fetchExperimentExport(payload) {
+      const items = [];
+      let after = null;
+      do {
+        const result = await requestExperimentRecords({ ...payload, action: "references", after });
+        items.push(...(await loadRecordBatch(result.records)).map((record) => withCurrentProfile(record)));
+        after = result.after;
+      } while (after);
+      return items;
+    }
+
+    async function loadRecords(page = 0, payload = buildQueryPayload()) {
       if (!isLoggedIn) {
         authGate.classList.add("is-visible");
         setStatus("请先登录后再查看实验记录。");
@@ -1330,21 +1393,46 @@
       }
 
       queryBtn.disabled = true;
+      resetBtn.disabled = true;
+      recordPrevBtn.disabled = true;
+      recordNextBtn.disabled = true;
       currentRecordView = "submissions";
       setStatus("正在读取实验记录...");
 
       try {
-        await refreshStudentProfiles();
-        records = await fetchRecords(buildQueryPayload());
+        if (payload.module === "aiChat") {
+          recordPagination.hidden = true;
+          await refreshStudentProfiles();
+          records = await fetchAiRecords(payload);
+          setStatus(`已读取 ${records.length} 条实验记录。`);
+        } else {
+          let result = await requestExperimentRecords({ ...payload, limit: RECORD_PAGE_SIZE, skip: page * RECORD_PAGE_SIZE });
+          const lastPage = Math.max(0, Math.ceil(result.total / RECORD_PAGE_SIZE) - 1);
+          if (page > lastPage) {
+            page = 0;
+            result = await requestExperimentRecords({ ...payload, limit: RECORD_PAGE_SIZE, skip: 0 });
+          }
+          records = result.records;
+          recordPage = page;
+          recordPageQuery = payload;
+          recordPageStatus.textContent = result.total
+            ? `第 ${page + 1} / ${Math.ceil(result.total / RECORD_PAGE_SIZE)} 页 · 共 ${result.total} 条`
+            : "共 0 条";
+          recordPrevBtn.disabled = page === 0;
+          recordNextBtn.disabled = (page + 1) * RECORD_PAGE_SIZE >= result.total;
+          recordPagination.hidden = false;
+          setStatus(`本页显示 ${records.length} 条实验记录。`);
+        }
         renderSubmissionTable();
-        setStatus(`已读取 ${records.length} 条实验记录。`);
       } catch (error) {
         console.error("读取实验记录失败", getErrorSummary(error));
         records = [];
+        recordPagination.hidden = true;
         renderSubmissionTable();
         setStatus(error.message || "读取实验记录失败。");
       } finally {
         queryBtn.disabled = false;
+        resetBtn.disabled = false;
       }
     }
 
@@ -1429,7 +1517,7 @@
           <tbody>
             ${records.map((record, index) => {
               const data = record.data || {};
-              const detailCount = getRecordDetailCount(record);
+              const detailCount = record.detailCount ?? getRecordDetailCount(record);
               return `
                 <tr>
                   <td>${escapeHtml(formatDate(record.uploadedAt || record.createdAt))}</td>
@@ -1438,7 +1526,7 @@
                   <td>${escapeHtml(record.className)}</td>
                   <td>${escapeHtml(record.groupName)}</td>
                   <td>${escapeHtml(getModuleLabel(record.module))}</td>
-                  <td>${escapeHtml(getSubmitActionLabel(data.submitAction))}</td>
+                  <td>${escapeHtml(getSubmitActionLabel(record.submitAction ?? data.submitAction))}</td>
                   <td>${escapeHtml(detailCount)}</td>
                   <td>
                     <button class="btn secondary" type="button" data-detail="${index}">详情</button>
@@ -1478,25 +1566,57 @@
       deleteRecordDialog.showModal();
     }
 
-    function openEditRecordDialog(index) {
-      const record = records[index];
-      if (!canManageSubmission(record)) return;
-      pendingEditRecord = record;
-      const data = record.sourceCollection === "experiment_submissions"
-        ? Object.fromEntries(["answers", "experimentResults", "knowledgeQuiz", "knowledgeAssessment", "surveys", "reflections", "aiSummary"].map((key) => [key, record.data?.[key] ?? null]))
-        : record.payload || record.data || {};
-      document.getElementById("editRecordSummary").textContent = `${record.studentName || record.studentId} · ${getModuleLabel(record.module)} · ${formatDate(record.uploadedAt || record.createdAt)}`;
-      document.getElementById("editRecordJson").value = JSON.stringify(data, null, 2);
-      editRecordStatus.textContent = "";
+    async function openEditRecordDialog(index) {
+      const summary = records[index];
+      if (!canManageSubmission(summary)) return;
+      editRecordStatus.textContent = "正在读取实验记录...";
+      const editRecordJson = document.getElementById("editRecordJson");
+      editRecordJson.value = "";
+      editRecordJson.disabled = true;
+      const confirmEditRecordBtn = document.getElementById("confirmEditRecordBtn");
+      confirmEditRecordBtn.disabled = true;
+      pendingEditRecord = null;
+      document.getElementById("editRecordSummary").textContent = `${summary.studentName || summary.studentId} · ${getModuleLabel(summary.module)} · ${formatDate(summary.uploadedAt || summary.createdAt)}`;
       editRecordDialog.showModal();
+      const request = ++detailRequest;
+      try {
+        const [record] = await loadRecordBatch([recordReference(summary)]);
+        if (request !== detailRequest || !editRecordDialog.open) return;
+        pendingEditRecord = record;
+        const data = record.sourceCollection === "experiment_submissions"
+          ? Object.fromEntries(["answers", "experimentResults", "knowledgeQuiz", "knowledgeAssessment", "surveys", "reflections", "aiSummary"].map((key) => [key, record.data?.[key] ?? null]))
+          : record.payload || record.data || {};
+        editRecordJson.value = JSON.stringify(data, null, 2);
+        editRecordJson.disabled = false;
+        confirmEditRecordBtn.disabled = false;
+        editRecordStatus.textContent = "";
+      } catch (error) {
+        if (request === detailRequest && editRecordDialog.open) editRecordStatus.textContent = error.message;
+      }
     }
 
     function formatDate(value) {
       return BrainPlatform.time.formatBeijing(value);
     }
 
-    function showDetail(index) {
-      const record = records[index];
+    async function showDetail(index) {
+      let record = records[index];
+      if (!record) return;
+      const request = ++detailRequest;
+      detailDialog.showModal();
+      if (record.detailCount !== undefined) {
+        detailContent.textContent = "正在读取实验记录...";
+        try {
+          const [fullRecord] = await loadRecordBatch([recordReference(record)]);
+          if (request !== detailRequest || !detailDialog.open) return;
+          record = withCurrentProfile(fullRecord, {
+            studentId: record.studentId, name: record.studentName, class: record.className, group: record.groupName
+          });
+        } catch (error) {
+          if (request === detailRequest && detailDialog.open) detailContent.textContent = error.message;
+          return;
+        }
+      }
       if (record?.module === "poster") {
         const state = record.data?.fullState || record.data || {};
         const rows = buildKnowledgeTrajectoryRows(state.knowledgeAssessment, Number(record.schemaVersion) < 2);
@@ -1512,7 +1632,6 @@
       } else {
         detailContent.textContent = JSON.stringify(record, null, 2);
       }
-      detailDialog.showModal();
     }
 
     function buildKnowledgeTrajectoryRows(value, legacy = false) {
@@ -1550,7 +1669,7 @@
         });
         const result = response && (response.result || response);
         if (!result || !result.ok) throw new Error((result && result.message) || "读取学习记忆失败");
-        records = (Array.isArray(result.records) ? result.records : []).map(withCurrentProfile).filter((record) => matchesCurrentProfile(record, buildQueryPayload()));
+        records = (Array.isArray(result.records) ? result.records : []).map((record) => withCurrentProfile(record)).filter((record) => matchesCurrentProfile(record, buildQueryPayload()));
         renderMemoryTable();
         setStatus(`已读取 ${records.length} 条结构化学习记忆。`);
       } catch (error) {
@@ -1600,7 +1719,7 @@
         });
         const result = response && (response.result || response);
         if (!result || !result.ok) throw new Error((result && result.message) || "读取学习诊断失败");
-        records = (Array.isArray(result.records) ? result.records : []).map(withCurrentProfile).filter((record) => matchesCurrentProfile(record, buildQueryPayload()));
+        records = (Array.isArray(result.records) ? result.records : []).map((record) => withCurrentProfile(record)).filter((record) => matchesCurrentProfile(record, buildQueryPayload()));
         renderDiagnosisTable();
         setStatus(`已读取 ${records.length} 条学习诊断。`);
       } catch (error) {
@@ -2822,21 +2941,18 @@
 
       let sheets = [];
       try {
-        await refreshStudentProfiles();
         const isAiChatExport = searchTypeFilter.value === "aiChat";
+        const query = buildQueryPayload("submission");
+        await refreshStudentProfiles();
         const exportSourceRecords = isAiChatExport
-          ? await fetchRecords(Object.assign({}, buildQueryPayload("submission"), { exportAll: true, skip: 0 }))
-          : await fetchRecords(Object.assign({}, buildQueryPayload("submission"), { exportAll: true, skip: 0 }));
+          ? await fetchAiRecords(query)
+          : await fetchExperimentExport(query);
         const latestStateRecords = isAiChatExport
           ? exportSourceRecords
           : getLatestStateRecords(exportSourceRecords);
         let cloudAttemptRecords = [];
-        if (!isAiChatExport) {
-          try {
-            cloudAttemptRecords = await fetchRecords(Object.assign({}, buildQueryPayload("experiment"), { limit: 500 }));
-          } catch (error) {
-            console.warn("读取逐次实验记录失败，将使用最新状态快照中的历史记录。", getErrorSummary(error));
-          }
+        if (!isAiChatExport && (!query.module || query.module === "strategies")) {
+          cloudAttemptRecords = await fetchExperimentExport({ ...query, recordType: "experiment", module: "strategies" });
         }
         const detailSheets = latestStateRecords.flatMap((record) => {
           if (record.module === "duel") return [];
@@ -2850,10 +2966,10 @@
         sheets = [buildOverviewSheet(exportSourceRecords), ...buildDuelTrialSheet(exportSourceRecords), ...buildKnowledgeComparisonSheets(exportSourceRecords), ...detailSheets, ...attemptSheets,
           ["提交数据（当前账号资料）", [["学号", "姓名", "模块", "记录ID", "提交时间", "完整JSON"], ...exportSourceRecords.map((record) => [record.studentId, record.studentName, getModuleLabel(record.module), record.recordId, formatDate(record.createdAt), JSON.stringify(record.data || record.payload || {})])]]];
         if (isAiChatExport) {
-          const response = await window.app.callFunction({ name: "getAiChatRecordsAdmin", data: { ...buildQueryPayload("submission"), action: "promptEvents" } });
+          const response = await window.app.callFunction({ name: "getAiChatRecordsAdmin", data: { ...query, action: "promptEvents" } });
           const result = response && (response.result || response);
           if (!result?.ok) throw new Error("读取 AI 提问提醒记录失败");
-          const events = (result.records || []).filter((item) => matchesCurrentProfile(withCurrentProfile({ studentId: item.studentId }), buildQueryPayload("submission")));
+          const events = (result.records || []).filter((item) => matchesCurrentProfile(withCurrentProfile({ studentId: item.studentId }), query));
           sheets.push(["AI提问提醒事件", [["学号", "来源模块", "步骤", "事件", "发生时间", "上传时间", "事件ID"],
             ...events.map((item) => [item.studentId, item.experimentId, item.step, item.type, formatDate(item.timestamp), formatDate(item.uploadedAt), item.eventId])]]);
         }
@@ -3012,13 +3128,24 @@
     });
 
     function loadSelectedRecords() {
+      if (queryBtn.disabled) return;
+      recordPagination.hidden = true;
       if (searchTypeFilter.value === "memories") return loadMemoryRecords();
       if (searchTypeFilter.value === "diagnoses") return loadDiagnosisRecords();
       return loadRecords();
     }
 
     queryBtn.addEventListener("click", loadSelectedRecords);
-    exportBtn.addEventListener("click", exportExcel);
+    recordPrevBtn.addEventListener("click", () => loadRecords(recordPage - 1, recordPageQuery));
+    recordNextBtn.addEventListener("click", () => loadRecords(recordPage + 1, recordPageQuery));
+    exportBtn.addEventListener("click", async () => {
+      exportBtn.disabled = true;
+      try {
+        await exportExcel();
+      } finally {
+        exportBtn.disabled = false;
+      }
+    });
     resetBtn.addEventListener("click", () => {
       filters.studentId.value = "";
       filters.studentName.value = "";
