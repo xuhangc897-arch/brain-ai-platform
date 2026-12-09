@@ -8,7 +8,7 @@ const vm = require("vm");
 const source = fs.readFileSync(path.join(__dirname, "..", "assets", "review.js"), "utf8");
 const surveyAnswers = (length, value) => Object.fromEntries(Array.from({ length }, (_, index) => [`q${index + 1}`, value]));
 
-function render(activity, experimentResults) {
+function render(activity, experimentResults, cognitiveLoad = { q1: 8, q2: 10 }) {
   const root = { innerHTML: "", querySelector: () => ({}) };
   const document = { getElementById: (id) => id === "reviewRoot" ? root : null };
   const context = {
@@ -31,7 +31,7 @@ function render(activity, experimentResults) {
     experimentResults,
     knowledgeQuiz: { attempts: [{ score: 987, answers: { q1: "PRIVATE_QUIZ_ANSWER" } }] },
     surveys: {
-      meta: surveyAnswers(5, 4), inquiryParticipation: surveyAnswers(10, 3)
+      meta: surveyAnswers(5, 4), cognitiveLoad, inquiryParticipation: surveyAnswers(10, 3)
     }
   };
   assert.strictEqual(context.BrainReportArchive.render(submission), true);
@@ -57,8 +57,14 @@ assert.doesNotMatch(memory.html, /知识验证的分数、答案和解析不在�
 assert.match(memory.html, /知识验证[\s\S]*已完成/);
 assert.doesNotMatch(memory.html, /PRIVATE_QUIZ_ANSWER|987/);
 assert.doesNotMatch(memory.html, /绘制了结果图表/);
-assert.strictEqual(memory.data.posttest.groups.length, 2);
-assert.strictEqual(memory.data.posttest.groups[1].complete, true);
+assert.strictEqual(memory.data.posttest.groups.length, 3);
+assert(memory.data.posttest.groups.every((group) => group.complete));
+assert.match(memory.html, /认知负荷 <small>自评量表 1–10/);
+assert.match(memory.html, /学习材料难度<\/span><strong>8 \/ 10/);
+assert.match(memory.html, /投入的心理努力<\/span><strong>10 \/ 10/);
+const historical = render("memory", { records: [] }, {});
+assert.strictEqual(historical.data.posttest.groups[1].complete, false);
+assert.doesNotMatch(historical.html, /学习材料难度/);
 
 const nback = render("nback", { testRuns: [
   { condition: "1-back", accuracy: 0 }, { condition: "2-back", accuracy: 80 }
