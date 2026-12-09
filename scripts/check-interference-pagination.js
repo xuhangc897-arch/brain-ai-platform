@@ -272,6 +272,7 @@ assert(evidence.includes("readonly-plan-grid"), "evidence setup must display rea
 assert(evidence.includes("下一大轮") && evidence.includes("第 ${getNextEvidenceRunNumber()} 大轮"), "evidence setup must show an automatic measurement number");
 assert(evidence.includes("返回制定计划修改"), "evidence setup must link back to the plan");
 assert(!evidence.includes("roundSelect") && !evidence.includes("participantInput") && !evidence.includes("emotionConditionSelect"), "evidence setup must not duplicate editable plan controls");
+assert(!/<label>(自变量|因变量|控制变量)<\/label>/.test(evidence), "evidence setup must omit the three variable fields");
 assert(source.includes('id="evidenceSetupDialog"') && !evidence.includes("content: renderEvidenceSetup"), "evidence setup must open as a dialog");
 assert(source.includes("getEvidenceRunGroups") && source.includes("getEvidencePageSize") && source.includes("groups.slice(index, index + pageSize)"), "evidence results must be grouped and paged at no more than three per page");
 const pairedEvidence = sliceBetween("function getEvidenceRunGroups()", "function getEvidencePageSize()");
@@ -356,6 +357,32 @@ dialogElements.confirmStartRunBtn.onclick();
 dialogElements.confirmRepeatedPlanBtn.onclick({ preventDefault() {} });
 assert(!repeatDialog.open && !setupDialog.open && setupContext.state.currentStep === 1);
 assert.deepStrictEqual(setupCalls, ["start"]);
+
+const resumeCalls = [];
+const resumeButton = { addEventListener: (_, listener) => { resumeButton.click = listener; } };
+Object.assign(evidenceContext, {
+  document: { getElementById: (id) => id === "continueEvidenceBtn" ? resumeButton : null },
+  session: null, updateGameUi() {},
+  getStepPageCount: () => 5,
+  MATERIAL_DIFFICULTY_LABELS: { easy: "初级", medium: "中级", hard: "高级" },
+  editEvidencePlan: (pageIndex) => resumeCalls.push(pageIndex),
+  showEvidenceSetup: () => resumeCalls.push("setup")
+});
+vm.runInNewContext(sliceBetween("function bindGameEvents()", "function showEvidenceSetup()") + "\nbindGameEvents();", evidenceContext);
+const latestRound = evidenceContext.state.records.slice(-2);
+for (const [previous, next] of [["easy", "medium"], ["medium", "hard"], ["hard", "hard"]]) {
+  latestRound.forEach((entry) => { entry.difficulty = previous; });
+  evidenceContext.state.fields.difficulty = "easy";
+  resumeButton.click();
+  assert.strictEqual(evidenceContext.state.fields.difficulty, next);
+  assert.deepStrictEqual(resumeCalls.splice(0), [4], "continue must open the last planning page before confirmation");
+  resumeButton.click();
+  assert.strictEqual(evidenceContext.state.fields.difficulty, next, "revisiting without a new measurement must not promote again");
+  resumeCalls.length = 0;
+}
+evidenceContext.state.records = [];
+resumeButton.click();
+assert.deepStrictEqual(resumeCalls, ["setup"], "starting from the evidence page without results must still open setup");
 assert(source.includes("const BETWEEN_CONDITIONS_SECONDS = 30;") && source.includes('runPhase("betweenConditions")'), "first recall must start the fixed rest before the second condition");
 assert(source.includes("state.records = [...previousRecords, session.firstRecord, record]"), "both condition records must be committed together");
 const judgmentSource = sliceBetween("function renderConclusionJudgment(field)", "function renderPagedConclusionStep()");
