@@ -2075,6 +2075,10 @@
       const participant = String(state.fields.participant || state.studentId);
       return getEvidenceRunGroups().filter(({ number, records: [first] }) => number && String(first.participant) === participant && first.factor === state.fields.factor).length;
     }
+    function getLastCompletedEvidenceRecord(groups = getEvidenceRunGroups()) {
+      const participant = String(state.fields.participant || state.studentId);
+      return groups.findLast(({ number, records: [first] }) => number && String(first.participant) === participant)?.records[0];
+    }
     async function confirmEvidenceAdvance() {
       if (isDeveloperMode() || countEvidenceRuns() !== 1) return true;
       const dialog = document.getElementById("evidenceAdvanceDialog");
@@ -2084,7 +2088,7 @@
         dialog.addEventListener("close", () => resolve(dialog.returnValue), { once: true });
         dialog.showModal();
       });
-      if (choice === "measure") showEvidenceSetup();
+      if (choice === "measure") continueEvidenceMeasurement();
       return choice === "continue";
     }
     function evidenceScore(record) {
@@ -2117,9 +2121,6 @@
           <div class="field"><label>参与者</label><div class="readonly-value">${escapeHtml(state.fields.participant || state.studentId)}</div></div>
           <div class="field"><label>下一大轮</label><div class="readonly-value">第 ${getNextEvidenceRunNumber()} 大轮</div></div>
           <div class="field"><label>本轮条件</label><div class="readonly-value">${escapeHtml(conditions)}</div></div>
-          <div class="field"><label>自变量</label><div class="readonly-value">${escapeHtml(state.fields.factor)}</div></div>
-          <div class="field"><label>因变量</label><div class="readonly-value">${escapeHtml(state.fields.dependentVariablePlan)}</div></div>
-          <div class="field"><label>控制变量</label><div class="readonly-value">${escapeHtml(state.fields.controlVariablePlan)}</div></div>
           <div class="field"><label>材料与难度</label><div class="readonly-value">${escapeHtml(set.materialType)} · ${escapeHtml(pack.difficultyLabels[state.fields.difficulty] || state.fields.difficulty)}（每个条件 ${set.fullScore} 项）</div></div>
           <div class="field"><label>阶段时间</label><div class="readonly-value">记忆 ${escapeHtml(state.fields.memorySeconds)}s · ${relaxationTime}干扰 ${escapeHtml(state.fields.interferenceSeconds)}s · 两条件之间休息 ${BETWEEN_CONDITIONS_SECONDS}s</div></div>
         </div>
@@ -2438,9 +2439,19 @@
       });
     }
     function bindGameEvents() {
-      document.getElementById("continueEvidenceBtn")?.addEventListener("click", showEvidenceSetup);
+      document.getElementById("continueEvidenceBtn")?.addEventListener("click", continueEvidenceMeasurement);
       document.getElementById("submitRecallBtn")?.addEventListener("click", submitRecall);
       updateGameUi();
+    }
+    function continueEvidenceMeasurement() {
+      if (session) return;
+      const groups = getEvidenceRunGroups();
+      if (!groups.length) return showEvidenceSetup();
+      const previous = getLastCompletedEvidenceRecord(groups);
+      const levels = Object.keys(MATERIAL_DIFFICULTY_LABELS);
+      const lastLevel = levels.indexOf(previous?.difficulty);
+      if (lastLevel >= 0) state.fields.difficulty = levels[Math.min(lastLevel + 1, levels.length - 1)];
+      editEvidencePlan(getStepPageCount("plan") - 1);
     }
     function showEvidenceSetup() {
       const dialog = document.getElementById("evidenceSetupDialog");
@@ -2484,10 +2495,8 @@
     }
     function repeatsLastEvidenceConditions() {
       const fields = state.fields;
-      const participant = String(fields.participant || state.studentId);
-      const lastRun = getEvidenceRunGroups().findLast(({ number, records: [first] }) => number && String(first.participant) === participant);
-      if (!lastRun) return false;
-      const [previous] = lastRun.records;
+      const previous = getLastCompletedEvidenceRecord();
+      if (!previous) return false;
       const material = previous.materialChoice || PLAN_MATERIAL_OPTIONS[previous.factor]?.find((option) => option.label === previous.materialType)?.value;
       const normalizedVariables = (value) => String(value || "").split("、").map((item) => item.trim()).filter(Boolean).sort().join("、");
       return previous.factor === fields.factor && material === getSelectedMaterialChoice().value &&
