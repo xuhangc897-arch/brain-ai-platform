@@ -135,6 +135,10 @@ const similarityFlow = similarityPages[3].content();
 assert(similarityFlow.includes("低相似条件") && similarityFlow.includes("高相似条件") && !similarityFlow.includes("休息条件"));
 assert(!planPages[4].content().includes('data-field="factor"') && !planPages[4].content().includes('data-field="emotionCondition"'), "parameter page must not repeat factor or emotion controls");
 assert(planPages[4].content().includes('data-field="materialChoice"') && planPages[4].content().includes('id="openMaterialGuide"'), "parameter page must offer material selection and examples");
+assert.match(planPages[4].content(), /min="60" max="180" data-field="memorySeconds"/);
+assert.match(planPages[4].content(), /min="30" max="240" data-field="restSeconds"/);
+assert.match(planPages[4].content(), /min="30" max="240" data-field="interferenceSeconds"/);
+assert.match(sliceBetween("const defaultState =", "let state = loadState()"), /difficulty: "easy"/);
 const materialSelectors = sliceBetween("function getSelectedMaterialPack()", "function splitRecordedItems(value)");
 const materialContext = { state: { fields: { factor: "倒摄干扰", materialChoice: "letters", difficulty: "medium" } }, EXTERNAL_EMOTION_VIDEOS: {} };
 const selectionSource = sliceBetween("function splitRecordedItems(value)", "function renderMaterialItems(items)");
@@ -217,9 +221,14 @@ assert.strictEqual(variableFields.controlVariablePlan, "测试方式、同一教
 assert.strictEqual(savedPlan, 2, "variable answers must be saved as they change");
 const planValidationSource = sliceBetween("function hasCompletePlanVariables()", "function renderProgress()");
 const validationFields = { ...planFields, factor: "材料相似性", independentVariablePlan: "材料相似性", dependentVariablePlan: "记忆表现（得分与正确率）", controlVariablePlan: "测试方式" };
-const validationContext = { state: { fields: validationFields }, PLAN_FACTORS: ["倒摄干扰", "材料相似性"], isDeveloperMode: () => false, isSurveyStepComplete: () => true, hasText: (value) => String(value || "").trim().length > 0, hasValidNumber: (value, min, max) => value !== "" && Number(value) >= min && Number(value) <= max };
+const validationContext = { state: { fields: validationFields }, PLAN_FACTORS: ["倒摄干扰", "材料相似性"], MIN_MEMORY_SECONDS: 60, MIN_REST_SECONDS: 30, isDeveloperMode: () => false, isSurveyStepComplete: () => true, hasText: (value) => String(value || "").trim().length > 0, hasValidNumber: (value, min, max) => value !== "" && Number(value) >= min && Number(value) <= max };
 vm.runInNewContext(planValidationSource, validationContext);
 assert.strictEqual(vm.runInNewContext('validateStep("plan")', validationContext), true, "both factor choices must be able to complete the plan");
+for (const field of ["memorySeconds", "restSeconds", "interferenceSeconds"]) {
+  validationFields[field] -= 1;
+  assert.strictEqual(vm.runInNewContext('validateStep("plan")', validationContext), false, `plan must reject ${field} below its minimum`);
+  validationFields[field] += 1;
+}
 validationFields.factor = "情绪";
 assert.strictEqual(vm.runInNewContext('validateStep("plan")', validationContext), false, "legacy emotion factor must not complete a new plan");
 validationFields.factor = "材料相似性";
@@ -285,14 +294,14 @@ const evidenceContext = {
     { ...record, measurementId: "paired", round: 2, score: 3, accuracy: 75 },
     { ...record, measurementId: "paired", round: 1, score: 1, accuracy: 25 },
     { ...record, measurementId: "incomplete", round: 1, score: 1 },
-    { ...record, measurementId: "other-difficulty", round: 1, difficulty: "medium", fullScore: 6, score: 4 },
-    { ...record, measurementId: "other-difficulty", round: 2, difficulty: "medium", fullScore: 6, score: 3 }
+    { ...record, measurementId: "other-difficulty", round: 1, factor: "材料相似性", difficulty: "medium", fullScore: 6, score: 4 },
+    { ...record, measurementId: "other-difficulty", round: 2, factor: "材料相似性", difficulty: "medium", fullScore: 6, score: 3 }
   ] },
   hasText: (value) => String(value ?? "").trim().length > 0,
   escapeHtml: String
 };
 vm.runInNewContext(`${pairedEvidence}\n${evidenceDifferences}`, evidenceContext);
-assert.strictEqual(vm.runInNewContext('countEvidenceRuns()', evidenceContext), 2, "two difficulties count as two complete measurements, with legacy and unpaired records excluded");
+assert.strictEqual(vm.runInNewContext('countEvidenceRuns()', evidenceContext), 2, "both factors count, with legacy and unpaired records excluded");
 assert.deepStrictEqual(Array.from(vm.runInNewContext('getEvidenceRunGroups().filter((group) => group.number).map((group) => formatEvidenceDifference(group.accuracyDifference))', evidenceContext)), ["-50", "+16.7"]);
 assert.strictEqual(vm.runInNewContext('summarizeEvidenceDifferences(getEvidenceRunGroups().filter((group) => group.number)).length', evidenceContext), 2, "rounds are summarized separately by difficulty");
 evidenceContext.state.records.push(
@@ -398,4 +407,69 @@ assert(source.includes("syncLegacyFlowFields"), "legacy flow values must be sync
 assert(source.includes('id="headbandGuideModal"') && source.includes('event.key === "Escape"') && source.includes("openButton.focus()"), "headband modal accessibility behavior is incomplete");
 assert(source.includes('html[data-theme="archive"] body.experiment-page .variable-table td:first-child'), "archive theme must override the variable label color");
 
-console.log("interference pagination checks passed");
+async function checkEvidenceAdvance() {
+  const steps = [{ id: "evidence" }, { id: "analysis" }];
+  const state = { studentId: "qa", fields: { factor: record.factor }, records: [], currentStep: 0, maxUnlockedStep: 0 };
+  const modalIds = [];
+  let onClose;
+  const dialog = {
+    open: false,
+    showModal() { this.open = true; },
+    addEventListener(_, callback) { onClose = callback; },
+    close(choice) { this.open = false; this.returnValue = choice; onClose(); }
+  };
+  let continued = 0;
+  const context = {
+    state, steps, MIN_EVIDENCE_RUNS: 2, TARGET_EVIDENCE_RUNS: 3,
+    document: { getElementById(id) { modalIds.push(id); return dialog; } },
+    window: { isGuestSession: () => false },
+    session: null, isDeveloperMode: () => false, isSurveyStepComplete: () => true,
+    hasText: Boolean, preparePagedInputLifecycle() {}, saveState() {}, renderApp() {},
+    continueEvidenceMeasurement() { continued += 1; }
+  };
+  vm.runInNewContext(
+    pairedEvidence + sliceBetween("function clampStepIndex(value)", "function showStepMessage(message)") +
+    sliceBetween("async function goToStep(targetStep)", "function renderProgress()"), context
+  );
+  const addRound = (measurementId, factor = record.factor, participant = "qa") => {
+    state.records.push(...[1, 2].map((round) => ({ ...record, participant, measurementId, factor, round, score: 1 })));
+  };
+  addRound("different-student", record.factor, "other");
+  addRound("first");
+  state.currentStep = 1;
+  state.maxUnlockedStep = 1;
+  context.normalizeStepAccess();
+  assert.deepStrictEqual([state.currentStep, state.maxUnlockedStep], [0, 0], "one-round drafts cannot keep access to analysis");
+
+  let navigation = context.goToStep(1);
+  assert.strictEqual(modalIds.pop(), "evidenceRequiredDialog");
+  dialog.close("continue");
+  await navigation;
+  assert.strictEqual(state.currentStep, 0, "one complete round must block analysis");
+
+  addRound("second", "材料相似性");
+  navigation = context.goNextStep();
+  assert.strictEqual(modalIds.pop(), "evidenceAdvanceDialog");
+  dialog.close("measure");
+  await navigation;
+  assert.strictEqual(continued, 1);
+  assert.strictEqual(state.currentStep, 0, "continuing from the prompt returns to measurement");
+  navigation = context.goNextStep();
+  assert.strictEqual(modalIds.pop(), "evidenceAdvanceDialog");
+  dialog.close("continue");
+  await navigation;
+  assert.strictEqual(state.currentStep, 1, "two rounds of different factors can proceed after confirmation");
+
+  addRound("third");
+  state.currentStep = 0;
+  await context.goNextStep();
+  assert.strictEqual(state.currentStep, 1, "a third round counts even when it repeats the first conditions");
+  assert.deepStrictEqual(modalIds, [], "three rounds can proceed without a warning");
+}
+
+checkEvidenceAdvance().then(() => {
+  console.log("interference pagination checks passed");
+}).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

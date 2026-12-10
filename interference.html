@@ -501,8 +501,16 @@
       <button class="btn" id="confirmRepeatedPlanBtn" value="yes">是</button>
     </form>
   </dialog>
+  <dialog class="material-guide-dialog" id="evidenceRequiredDialog" aria-labelledby="evidenceRequiredTitle">
+    <h3 id="evidenceRequiredTitle">请完成三大轮测量</h3>
+    <p>目前完成不足两大轮，请继续测量后再进入处理信息。</p>
+    <form method="dialog" class="actions">
+      <button class="btn" value="measure" autofocus>继续测量</button>
+    </form>
+  </dialog>
   <dialog class="material-guide-dialog" id="evidenceAdvanceDialog" aria-labelledby="evidenceAdvanceTitle">
-    <h3 id="evidenceAdvanceTitle">检测到您目前只完成了一轮，是否继续测量？</h3>
+    <h3 id="evidenceAdvanceTitle">已完成两大轮，是否继续测量？</h3>
+    <p>建议完成三大轮。选择「否」可进入处理信息。</p>
     <form method="dialog" class="actions">
       <button class="btn" value="measure" autofocus>是</button>
       <button class="btn secondary" value="continue">否</button>
@@ -874,6 +882,10 @@
     };
     const PLAN_DEPENDENT_OPTIONS = ["记忆表现（得分与正确率）", "大脑活动水平（头环观察）"];
     const PLAN_CONTROL_OPTIONS = ["记忆材料的难度与数量", "记忆时间与干扰阶段时间", "测试方式"];
+    const MIN_EVIDENCE_RUNS = 2;
+    const TARGET_EVIDENCE_RUNS = 3;
+    const MIN_MEMORY_SECONDS = 60;
+    const MIN_REST_SECONDS = 30;
     const BETWEEN_CONDITIONS_SECONDS = 30;
     const CONCLUSION_JUDGMENT_FIELDS = ["support", "support_group", "credibility", "credibility_group"];
     const PLAN_FLOW_CONDITIONS = {
@@ -917,12 +929,12 @@
         interferenceStagePlan: "",
         hypothesis: "",
         participant: "",
-        memorySeconds: 60,
-        restSeconds: 30,
-        interferenceSeconds: 30,
+        memorySeconds: MIN_MEMORY_SECONDS,
+        restSeconds: MIN_REST_SECONDS,
+        interferenceSeconds: MIN_REST_SECONDS,
         materialChoice: "letters",
         itemCount: 8,
-        difficulty: "medium",
+        difficulty: "easy",
         emotionCondition: "中性",
         rounds: 2,
         emotionRating: "",
@@ -995,9 +1007,10 @@
       const merged = structuredClone(base);
       Object.assign(merged, incoming);
       merged.fields = Object.assign({}, base.fields, incoming.fields || {});
-      if (merged.fields.memorySeconds === "") merged.fields.memorySeconds = 60;
-      const sharedPhaseSeconds = merged.fields.restSeconds === "" ? merged.fields.interferenceSeconds : merged.fields.restSeconds;
-      merged.fields.restSeconds = sharedPhaseSeconds === "" ? 30 : sharedPhaseSeconds;
+      merged.fields.memorySeconds = clamp(merged.fields.memorySeconds, MIN_MEMORY_SECONDS, 180);
+      const { restSeconds, interferenceSeconds } = incoming.fields || {};
+      const sharedPhaseSeconds = restSeconds === "" ? interferenceSeconds : restSeconds ?? interferenceSeconds;
+      merged.fields.restSeconds = clamp(sharedPhaseSeconds, MIN_REST_SECONDS, 240);
       merged.fields.interferenceSeconds = merged.fields.restSeconds;
       if (!(PLAN_MATERIAL_OPTIONS[merged.fields.factor] || PLAN_MATERIAL_OPTIONS["倒摄干扰"]).some((option) => option.value === merged.fields.materialChoice)) {
         merged.fields.materialChoice = (PLAN_MATERIAL_OPTIONS[merged.fields.factor] || PLAN_MATERIAL_OPTIONS["倒摄干扰"])[0].value;
@@ -1205,13 +1218,18 @@
     }
 
     function normalizeStepAccess() {
+      const developerMode = isDeveloperMode();
       const legacyCurrent = clampStepIndex(state.currentStep);
       if (!Number.isInteger(Number(state.maxUnlockedStep))) {
         state.maxUnlockedStep = legacyCurrent;
       } else {
         state.maxUnlockedStep = clampStepIndex(state.maxUnlockedStep);
       }
-      state.currentStep = isDeveloperMode() ? legacyCurrent : Math.min(legacyCurrent, state.maxUnlockedStep);
+      const evidenceStep = steps.findIndex((step) => step.id === "evidence");
+      if (!developerMode && state.maxUnlockedStep > evidenceStep && countEvidenceRuns() < MIN_EVIDENCE_RUNS) {
+        state.maxUnlockedStep = evidenceStep;
+      }
+      state.currentStep = developerMode ? legacyCurrent : Math.min(legacyCurrent, state.maxUnlockedStep);
     }
 
     function showStepMessage(message) {
@@ -1264,14 +1282,14 @@
     function getIncompleteStepMessage(stepId) {
       const pageCount = getStepPageCount(stepId);
       const pageNumber = Math.min(Math.max(getIncompleteStepPage(stepId), 0), pageCount - 1) + 1;
-      const message = stepId === "evidence" ? "请先完成至少一轮完整测量，再进入处理信息。" : "请先完成本步骤内容。";
-      return `${message}（${steps[state.currentStep].title}${pageNumber}/${pageCount}）`;
+      return `请先完成本步骤内容。（${steps[state.currentStep].title}${pageNumber}/${pageCount}）`;
     }
 
     async function goToStep(targetStep) {
       if (session) return;
       const target = clampStepIndex(targetStep);
       if (!isDeveloperMode() && target > state.maxUnlockedStep) {
+        if (steps[state.currentStep].id === "evidence" && target === state.currentStep + 1) return goNextStep();
         showStepMessage("请先完成前一步内容，再进入下一步。");
         return;
       }
@@ -1286,11 +1304,11 @@
     async function goNextStep() {
       if (session) return;
       const stepId = steps[state.currentStep].id;
+      if (stepId === "evidence" && !await confirmEvidenceAdvance()) return;
       if (!validateStep(stepId)) {
         showStepMessage(getIncompleteStepMessage(steps[state.currentStep].id));
         return;
       }
-      if (stepId === "evidence" && !await confirmEvidenceAdvance()) return;
       if (state.currentStep < steps.length - 1) {
         if (window.isGuestSession() && !await window.confirmGuestNextStep()) return;
         if (stepId === "plan") return showEvidenceSetup();
@@ -1329,8 +1347,8 @@
       const fields = state.fields || {};
       if (stepId === "question") return (state.maxUnlockedStep > 0 || !getMaterialExampleError()) && hasText(fields.questionFactor);
       if (stepId === "hypothesis") return hasText(fields.hypothesis);
-      if (stepId === "plan") return hasCompletePlanVariables() && hasText(fields.difficulty) && hasValidNumber(fields.memorySeconds, 10, 180) && hasValidNumber(fields.restSeconds, 5, 240) && hasValidNumber(fields.interferenceSeconds, 5, 240);
-      if (stepId === "evidence") return state.maxUnlockedStep > state.currentStep || countEvidenceRuns() > 0;
+      if (stepId === "plan") return hasCompletePlanVariables() && hasText(fields.difficulty) && hasValidNumber(fields.memorySeconds, MIN_MEMORY_SECONDS, 180) && hasValidNumber(fields.restSeconds, MIN_REST_SECONDS, 240) && hasValidNumber(fields.interferenceSeconds, MIN_REST_SECONDS, 240);
+      if (stepId === "evidence") return countEvidenceRuns() >= MIN_EVIDENCE_RUNS;
       if (stepId === "analysis") return Array.isArray(state.records) && state.records.length > 0 && (hasText(fields.headband) || hasStructuredMemberResult() || Array.from({length:Math.min(6, Math.max(2, Number(fields.teamSize) || 2)) - 1}, (_, index) => fields[`teammate${index + 1}Result`]).some(hasText));
       if (stepId === "conclusion") return hasText(fields.conclusion);
       if (stepId === "reflection") return hasText(fields.strengths) && hasText(fields.improvements) && hasText(fields.learningInsight);
@@ -1962,7 +1980,7 @@
           title: "实验计划",
           className: "plan-parameters-page",
           nextLabel: "确认实验条件",
-          content: () => `<div class="single-step-layout"><div class="panel"><div class="panel-head"><h3>实验计划参数</h3><p>这些参数会直接用于搜集证据阶段。</p></div><div class="panel-body"><div class="form-grid"><div class="field"><label>实验类型</label><div class="readonly-value">${escapeHtml(PLAN_FACTORS.includes(state.fields.independentVariablePlan) ? state.fields.independentVariablePlan : "请先在变量设计页选择")}</div></div>${renderMaterialChoiceField()}<div class="field"><label>材料难度</label><select data-field="difficulty">${renderMaterialDifficultyOptions()}</select></div></div><div class="time-parameter-grid"><div class="field"><label>记忆时间（秒）</label><input type="number" min="10" max="180" data-field="memorySeconds" value="${escapeHtml(state.fields.memorySeconds)}"></div><div class="field"><label>休息时间（秒）</label><input type="number" min="5" max="240" data-field="restSeconds" value="${escapeHtml(state.fields.restSeconds)}"></div><div class="field"><label>干扰时间（秒）</label><input type="number" min="5" max="240" data-field="interferenceSeconds" value="${escapeHtml(state.fields.interferenceSeconds)}"></div></div></div></div></div>`
+          content: () => `<div class="single-step-layout"><div class="panel"><div class="panel-head"><h3>实验计划参数</h3><p>这些参数会直接用于搜集证据阶段。</p></div><div class="panel-body"><div class="form-grid"><div class="field"><label>实验类型</label><div class="readonly-value">${escapeHtml(PLAN_FACTORS.includes(state.fields.independentVariablePlan) ? state.fields.independentVariablePlan : "请先在变量设计页选择")}</div></div>${renderMaterialChoiceField()}<div class="field"><label>材料难度</label><select data-field="difficulty">${renderMaterialDifficultyOptions()}</select></div></div><div class="time-parameter-grid"><div class="field"><label>记忆时间（至少 ${MIN_MEMORY_SECONDS} 秒）</label><input type="number" min="${MIN_MEMORY_SECONDS}" max="180" data-field="memorySeconds" value="${escapeHtml(state.fields.memorySeconds)}"></div><div class="field"><label>休息时间（至少 ${MIN_REST_SECONDS} 秒）</label><input type="number" min="${MIN_REST_SECONDS}" max="240" data-field="restSeconds" value="${escapeHtml(state.fields.restSeconds)}"></div><div class="field"><label>干扰时间（至少 ${MIN_REST_SECONDS} 秒）</label><input type="number" min="${MIN_REST_SECONDS}" max="240" data-field="interferenceSeconds" value="${escapeHtml(state.fields.interferenceSeconds)}"></div></div></div></div></div>`
         }
       ];
       return renderPagedStep("plan", pages);
@@ -2044,9 +2062,9 @@
           <div class="field"><label>参与者编号</label><input type="text" data-field="participant" value="${escapeHtml(state.fields.participant)}" placeholder="请输入参与者编号"></div>
           <div class="field"><label>材料难度</label><select data-field="difficulty"><option value="easy" ${selected("difficulty","easy")}>初级</option><option value="medium" ${selected("difficulty","medium")}>中级</option><option value="hard" ${selected("difficulty","hard")}>高级</option></select></div>
           ${showEmotionCondition ? `<div class="field"><label>情绪视频条件</label><select data-field="emotionCondition"><option value="">请选择情绪视频条件</option><option value="中性" ${selected("emotionCondition","中性")}>中性</option><option value="悲伤" ${selected("emotionCondition","悲伤")}>悲伤</option><option value="愉悦" ${selected("emotionCondition","愉悦")}>愉悦</option></select></div>` : ""}
-          <div class="field"><label>记忆时间（秒）</label><input type="number" min="10" max="180" data-field="memorySeconds" value="${escapeHtml(state.fields.memorySeconds)}"></div>
-          <div class="field"><label>休息时间（秒）</label><input type="number" min="5" max="240" data-field="restSeconds" value="${escapeHtml(state.fields.restSeconds)}"></div>
-          <div class="field"><label>干扰时间（秒）</label><input type="number" min="5" max="240" data-field="interferenceSeconds" value="${escapeHtml(state.fields.interferenceSeconds)}"></div>
+          <div class="field"><label>记忆时间（至少 ${MIN_MEMORY_SECONDS} 秒）</label><input type="number" min="${MIN_MEMORY_SECONDS}" max="180" data-field="memorySeconds" value="${escapeHtml(state.fields.memorySeconds)}"></div>
+          <div class="field"><label>休息时间（至少 ${MIN_REST_SECONDS} 秒）</label><input type="number" min="${MIN_REST_SECONDS}" max="240" data-field="restSeconds" value="${escapeHtml(state.fields.restSeconds)}"></div>
+          <div class="field"><label>干扰时间（至少 ${MIN_REST_SECONDS} 秒）</label><input type="number" min="${MIN_REST_SECONDS}" max="240" data-field="interferenceSeconds" value="${escapeHtml(state.fields.interferenceSeconds)}"></div>
           <div class="field"><label>测试轮次</label><input type="number" min="1" max="2" value="2" disabled></div>
         </div></div></div>
       </div>`;
@@ -2073,15 +2091,18 @@
     }
     function countEvidenceRuns() {
       const participant = String(state.fields.participant || state.studentId);
-      return getEvidenceRunGroups().filter(({ number, records: [first] }) => number && String(first.participant) === participant && first.factor === state.fields.factor).length;
+      return getEvidenceRunGroups().filter(({ number, records: [first] }) => number && String(first.participant) === participant).length;
     }
     function getLastCompletedEvidenceRecord(groups = getEvidenceRunGroups()) {
       const participant = String(state.fields.participant || state.studentId);
       return groups.findLast(({ number, records: [first] }) => number && String(first.participant) === participant)?.records[0];
     }
     async function confirmEvidenceAdvance() {
-      if (isDeveloperMode() || countEvidenceRuns() !== 1) return true;
-      const dialog = document.getElementById("evidenceAdvanceDialog");
+      if (isDeveloperMode()) return true;
+      const completed = countEvidenceRuns();
+      if (completed >= TARGET_EVIDENCE_RUNS) return true;
+      const canAdvance = completed >= MIN_EVIDENCE_RUNS;
+      const dialog = document.getElementById(canAdvance ? "evidenceAdvanceDialog" : "evidenceRequiredDialog");
       if (dialog.open) return false;
       const choice = await new Promise((resolve) => {
         dialog.returnValue = "";
@@ -2089,7 +2110,7 @@
         dialog.showModal();
       });
       if (choice === "measure") continueEvidenceMeasurement();
-      return choice === "continue";
+      return canAdvance && choice === "continue";
     }
     function evidenceScore(record) {
       return Number(record.score ?? record.correctCount);
@@ -2124,7 +2145,7 @@
           <div class="field"><label>材料与难度</label><div class="readonly-value">${escapeHtml(set.materialType)} · ${escapeHtml(pack.difficultyLabels[state.fields.difficulty] || state.fields.difficulty)}（每个条件 ${set.fullScore} 项）</div></div>
           <div class="field"><label>阶段时间</label><div class="readonly-value">记忆 ${escapeHtml(state.fields.memorySeconds)}s · ${relaxationTime}干扰 ${escapeHtml(state.fields.interferenceSeconds)}s · 两条件之间休息 ${BETWEEN_CONDITIONS_SECONDS}s</div></div>
         </div>
-        <p class="evidence-instructions">已完成 ${completed} 大轮，建议至少完成 2 大轮。开始后连续完成两种条件，第二次提交回忆后保存整轮结果。</p>
+        <p class="evidence-instructions">已完成 ${completed} 大轮，本实验计划完成 ${TARGET_EVIDENCE_RUNS} 大轮。每大轮需连续完成两种条件，第二次提交回忆后保存结果。</p>
         <div class="actions"><button class="btn secondary" type="button" id="editPlanBtn">返回制定计划修改</button><button class="btn" type="button" id="confirmStartRunBtn" autofocus>确认并开始实验</button></div>`;
     }
     function renderEvidenceGame() {
@@ -2304,7 +2325,10 @@
     function bindInputs() {
       main.querySelectorAll("[data-field]").forEach((element)=>{
         const field = element.dataset.field;
-        element.addEventListener("change",()=>updateField(element, field));
+        element.addEventListener("change", () => {
+          if (element.validity?.rangeUnderflow) element.value = element.min;
+          updateField(element, field);
+        });
         element.addEventListener("input",()=>updateField(element, field));
       });
       main.querySelectorAll("[data-plan-variable]").forEach((element) => {
@@ -2518,9 +2542,9 @@
         materialType: set.materialType, difficulty: state.fields.difficulty,
         dependentVariablePlan: state.fields.dependentVariablePlan, controlVariablePlan: state.fields.controlVariablePlan,
         difficultyLabel: pack.difficultyLabels[state.fields.difficulty] || state.fields.difficulty,
-        memorySeconds: clamp(Number(state.fields.memorySeconds), 10, 180, 60),
-        restSeconds: clamp(Number(state.fields.restSeconds), 5, 240, 180),
-        interferenceSeconds: clamp(Number(state.fields.interferenceSeconds), 5, 240, 120),
+        memorySeconds: clamp(state.fields.memorySeconds, MIN_MEMORY_SECONDS, 180),
+        restSeconds: clamp(state.fields.restSeconds, MIN_REST_SECONDS, 240),
+        interferenceSeconds: clamp(state.fields.interferenceSeconds, MIN_REST_SECONDS, 240),
         scoreRule: set.scoreRule, fullScore: set.fullScore, secondMaterial, ...firstMaterial
       };
       enterFocusMode();
@@ -2539,7 +2563,7 @@
     function getSelectedDifficultySet() {
       const pack = getSelectedMaterialPack();
       const sets = pack.sets || getSelectedMaterialChoice().sets;
-      return sets[state.fields.difficulty] || sets.medium;
+      return sets[state.fields.difficulty] || sets.easy;
     }
     function splitRecordedItems(value) {
       if (Array.isArray(value)) return value.map(String);
@@ -2806,9 +2830,9 @@
       document.body.classList.remove("is-focus-mode");
       try { if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen(); } catch (event) {}
     }
-    function clamp(value, min, max, fallback) {
+    function clamp(value, min, max) {
       const number = Number(value);
-      if (!Number.isFinite(number)) return fallback;
+      if (!Number.isFinite(number)) return min;
       return Math.min(max, Math.max(min, number));
     }
     function summarizeRecords(records = state.records) {
