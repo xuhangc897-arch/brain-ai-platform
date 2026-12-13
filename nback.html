@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="assets/page-loading.js" data-inline-loading></script>
   <title>实验二：探秘神奇的 N-back</title>
   <style>
     :root {
@@ -1579,9 +1580,9 @@
   <link rel="stylesheet" href="assets/experiment-theme.css">
   <script src="assets/experiment-theme.js"></script>
   <script src="assets/headband-guide.js"></script>
-  <link rel="stylesheet" href="assets/ai-assistant.css?v=ai-chat-reliable-20261125">
-  <link rel="stylesheet" href="assets/voice-assistant.css">
-  <link rel="stylesheet" href="assets/memory-partner.css">
+  <link rel="stylesheet" data-optional-style href="assets/ai-assistant.css?v=ai-chat-reliable-20261125">
+  <link rel="stylesheet" data-optional-style href="assets/voice-assistant.css">
+  <link rel="stylesheet" data-optional-style href="assets/memory-partner.css">
 </head>
 <body class="experiment-page">
   <div class="app-shell">
@@ -1858,6 +1859,7 @@
       savedAt: ""
     };
 
+    window.BrainPageLoading?.stage("正在恢复实验进度…");
     let state = loadState();
     let currentGame = null;
     let practiceGame = null;
@@ -3918,26 +3920,30 @@
 
     renderApp();
   </script>
-  <script src="assets/ai-assistant.js?v=ai-chat-reliable-20261125"></script>
-  <script>
-    window.BRAIN_ASR_SIGN_ENDPOINT = "https://1441391469-7ppckhczkq.ap-shanghai.tencentscf.com";
-  </script>
-  <script src="assets/voice-recorder.js"></script>
-  <script src="assets/asr-client.js"></script>
-  <script src="assets/voice-assistant.js"></script>
   <script src="assets/learning-behavior-tracker.js"></script>
-  <script src="assets/typing-support-rules.js"></script>
-  <script src="assets/task-relevance-config.js"></script>
-  <script src="assets/memory-partner.js"></script>
-  <script src="assets/typing-support.js"></script>
-  <script src="assets/task-relevance.js"></script>
-  <script src="assets/student-memory.js"></script>
-  <script src="assets/learning-diagnosis.js"></script>
   <script>
     if (window.LearningBehaviorTracker) {
       window.LearningBehaviorTracker.init({ experimentId: "nback" });
     }
-    window.BrainExperimentPageRuntime.afterFirstPaint(() => {
+    window.MemoryDetectiveTheme?.init();
+    window.BrainPageLoading?.ready();
+  </script>
+  <script defer src="assets/ai-assistant.js?v=ai-chat-reliable-20261125"></script>
+  <script>
+    window.BRAIN_ASR_SIGN_ENDPOINT = "https://1441391469-7ppckhczkq.ap-shanghai.tencentscf.com";
+  </script>
+  <script defer src="assets/voice-recorder.js"></script>
+  <script defer src="assets/asr-client.js"></script>
+  <script defer src="assets/voice-assistant.js"></script>
+  <script defer src="assets/typing-support-rules.js"></script>
+  <script defer src="assets/task-relevance-config.js"></script>
+  <script defer src="assets/memory-partner.js"></script>
+  <script defer src="assets/typing-support.js"></script>
+  <script defer src="assets/task-relevance.js"></script>
+  <script defer src="assets/student-memory.js"></script>
+  <script defer src="assets/learning-diagnosis.js"></script>
+  <script>
+    window.addEventListener("DOMContentLoaded", () => window.BrainExperimentPageRuntime.afterFirstPaint(() => {
       if (window.VirtualAgent) {
         window.VirtualAgent.init({
           experimentId: "nback",
@@ -3962,7 +3968,7 @@
       if (window.LearningDiagnosis) {
         window.LearningDiagnosis.init({ experimentId: "nback" });
       }
-    });
+    }), { once: true });
   </script>
 </body>
 </html>

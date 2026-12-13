@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="assets/page-loading.js" data-inline-loading></script>
   <title>记忆侦探社：名侦探对决</title>
   <style>
     :root { --bg:#f6f8fb; --panel:#fff; --ink:#172033; --muted:#667085; --line:#dbe3ef; --primary:#2563eb; --primary-dark:#1d4ed8; --primary-soft:#eaf1ff; font-family:"Microsoft YaHei","PingFang SC","Segoe UI",Arial,sans-serif; color:var(--ink); background:var(--bg); }
@@ -490,6 +491,8 @@
     document.getElementById('restore').addEventListener('click', () => document.documentElement.requestFullscreen?.());
     document.getElementById('homeBtn').addEventListener('click', () => { location.href = 'index.html'; });
     render();
+    window.MemoryDetectiveTheme?.init();
+    window.BrainPageLoading?.ready();
   </script>
 </body>
 </html>
