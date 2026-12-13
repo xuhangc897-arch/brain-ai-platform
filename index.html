@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="assets/page-loading.js" data-inline-loading></script>
   <meta name="theme-color" content="#090b0d" />
   <meta name="description" content="进入记忆侦探社，开启关于记忆的科学调查。" />
   <title>记忆侦探社</title>
   <link rel="preload" as="image" type="image/webp" href="assets/new-frontpage/首页静图-web.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="assets/case-intro.css" />
+  <link id="caseIntroStyle" rel="stylesheet" href="assets/case-intro.css" media="print" onload="this.media='all'" onerror="this.dataset.failed='true'" />
   <style>
     :root {
       --paper: #ead3a1;
@@ -1280,6 +1281,9 @@
       }
     }
   </style>
+  <script defer src="assets/case-resources.js"></script>
+  <script defer src="assets/case-stories.js"></script>
+  <script defer src="assets/case-intro.js"></script>
 </head>
 <body>
   <main class="experience" id="experience">
@@ -1415,13 +1419,12 @@
   <script src="assets/platform-core.js"></script>
   <script src="auth.js"></script>
   <script src="assets/cloudbase-loader.js"></script>
-  <script src="assets/case-stories.js"></script>
-  <script src="assets/case-intro.js"></script>
   <script>
     (async () => {
       "use strict";
 
       const platform = window.BrainPlatform;
+      window.BrainPageLoading?.stage("正在检查登录状态…");
       let currentStudent = platform.identity.readStudentSession();
       if (currentStudent && !currentStudent.isGuest && !currentStudent.sessionToken) {
         platform.identity.clearStudentSession();
@@ -1433,10 +1436,13 @@
         checkLogin();
       } else if (teacherEntry) {
         try {
+          window.BrainPageLoading?.stage("正在加载教师认证服务…");
           const cloudBase = await window.BrainCloudBaseLoader.load();
+          window.BrainPageLoading?.stage("正在核验教师权限…");
           currentTeacher = await cloudBase.getTeacherLoginState();
         } catch (error) {
-          currentTeacher = null;
+          window.BrainPageLoading?.fail();
+          return;
         }
         if (!currentTeacher) {
           window.location.replace("login.html");
@@ -1454,6 +1460,7 @@
         : currentStudent.isGuest
           ? "游客模式"
           : `学生 · ${currentStudent.name || currentStudent.studentId || "已登录"}`;
+      performance.mark("brain:identity-ready");
 
       if (currentStudent) {
         const identity = platform.identity.getStudentIdentityFields(currentStudent);
@@ -1515,6 +1522,10 @@
       const briefingSeenKey = platform.storage.scopedKey("briefing-seen-v1");
       let briefingTimer = null;
       let caseIntro = null;
+      const caseResourcesReady = new Promise((resolve) => {
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", resolve, { once: true });
+        else resolve();
+      });
       let activeScene = 0;
       let transitionLocked = false;
       let activeCaseIndex = 0;
@@ -1569,8 +1580,16 @@
         });
       }
 
-      function getCaseIntro() {
+      async function getCaseIntro() {
         if (caseIntro) return caseIntro;
+        await caseResourcesReady;
+        if (!window.CaseIntro || !window.MemoryCaseStories) throw new Error("CASE_COMPONENT_UNAVAILABLE");
+        const style = document.getElementById("caseIntroStyle");
+        if (style.dataset.failed) throw new Error("CASE_STYLE_UNAVAILABLE");
+        if (!style.sheet) await new Promise((resolve, reject) => {
+          style.addEventListener("load", resolve, { once: true });
+          style.addEventListener("error", reject, { once: true });
+        });
         caseIntro = window.CaseIntro.create({
           platform,
           stories: window.MemoryCaseStories,
@@ -1578,13 +1597,13 @@
           onNavigate(route) {
             const startButton = document.querySelector(".case-intro-start");
             if (startButton) {
+              startButton.dataset.entryLabel = startButton.textContent;
               startButton.disabled = true;
               startButton.textContent = "正在进入实验…";
             }
             sceneStatus.textContent = "正在进入实验页面。";
-            window.requestAnimationFrame(() => {
-              window.setTimeout(() => { window.location.href = route; }, 0);
-            });
+            const entry = window.BrainExperimentRegistry.entries.find((item) => item.route === route);
+            window.BrainPageLoading.navigate(route, entry?.caseTitle || entry?.label || "实验页面");
           },
           onOpen(story) {
             sceneStatus.textContent = `正在阅读${story.caseNumber}：${story.title}的案件前情提要。`;
@@ -1645,7 +1664,6 @@
         if (transitionLocked || nextScene === activeScene || !scenes[nextScene]) return;
         transitionLocked = true;
         hydrateScene(nextScene);
-        if (nextScene === 2) getCaseIntro();
 
         const previous = scenes[activeScene];
         const next = scenes[nextScene];
@@ -1724,34 +1742,21 @@
         caseCards[activeCaseIndex].focus({ preventScroll: true });
       }
 
-      function openCaseIntro(card) {
-        if (!connection?.saveData) {
-          const route = card.dataset.caseRoute;
-          const resources = [route];
-          if (window.BrainExperimentRegistry.get(card.dataset.caseId)?.reportEnabled) {
-            resources.push(
-              "assets/experiment-theme.css",
-              "assets/experiment-theme.js",
-              "assets/experiment-uploader.js",
-              "assets/experiment-bridge.js",
-              "assets/experiment-page-runtime.js",
-              "assets/experiment-integration.js",
-              "assets/experiment-submission.js"
-            );
-          }
-          resources.forEach((resource) => {
-            if (!resource || document.querySelector(`link[rel="prefetch"][href="${resource}"]`)) return;
-            const link = document.createElement("link");
-            link.rel = "prefetch";
-            link.href = resource;
-            document.head.appendChild(link);
+      async function openCaseIntro(card) {
+        window.BrainPageLoading.show("正在准备案件剧情…");
+        try {
+          const intro = await getCaseIntro();
+          window.BrainCaseResources?.prefetch(card.dataset.caseId);
+          window.BrainPageLoading.ready();
+          intro.open({
+            caseId: card.dataset.caseId,
+            route: card.dataset.caseRoute,
+            returnFocus: card
           });
+        } catch (error) {
+          window.BrainPageLoading.show("案件剧情暂时无法打开…");
+          window.BrainPageLoading.fail();
         }
-        getCaseIntro().open({
-          caseId: card.dataset.caseId,
-          route: card.dataset.caseRoute,
-          returnFocus: card
-        });
       }
 
       scenes.slice(0, 2).forEach((scene) => {
@@ -1858,7 +1863,16 @@
       reduceMotion.addEventListener("change", () => updateVideos(activeScene));
       updateCaseCarousel();
       scheduleArrivalVideo();
-    })();
+      window.BrainPageLoading.ready();
+      window.addEventListener("pageshow", (event) => {
+        if (!event.persisted) return;
+        const startButton = document.querySelector(".case-intro-start");
+        if (startButton?.dataset.entryLabel) {
+          startButton.disabled = false;
+          startButton.textContent = startButton.dataset.entryLabel;
+        }
+      });
+    })().catch(() => window.BrainPageLoading?.fail());
   </script>
 </body>
 </html>

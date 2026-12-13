@@ -60,6 +60,20 @@ function copyFile(relativePath) {
     throw new Error(`缺少构建源文件：${relativePath}`);
   }
   fs.mkdirSync(path.dirname(target), { recursive: true });
+  if (relativePath.endsWith(".html")) {
+    let html = fs.readFileSync(source, "utf8");
+    const loadingTag = '<script src="assets/page-loading.js" data-inline-loading></script>';
+    if (html.includes(loadingTag)) {
+      const bootstrap = fs.readFileSync(path.join(root, "assets/page-loading.js"), "utf8");
+      // The loading UI must not require another network request in production.
+      const criticalScripts = Array.from(html.matchAll(/<script\b([^>]*?)src="([^"]+)"[^>]*><\/script>/g))
+        .filter((match) => !/\bdefer\b/.test(match[1]) && match[2] !== "assets/page-loading.js")
+        .map((match) => `<link rel="preload" as="script" href="${match[2]}">`);
+      html = html.replace(loadingTag, () => `<script data-inline-loading>\n${bootstrap}\n</script>\n${criticalScripts.join("\n")}`);
+    }
+    fs.writeFileSync(target, html);
+    return;
+  }
   fs.copyFileSync(source, target);
 }
 

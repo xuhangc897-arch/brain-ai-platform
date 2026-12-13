@@ -1,0 +1,76 @@
+{
+  "synthetic": true,
+  "baselineRef": "7e138a4611ec2170ff5e58be5260ac87199998a9",
+  "network": "local HTTP; selected optional scripts delayed 1500ms",
+  "results": [
+    {
+      "page": "index.html",
+      "readyMs": 129,
+      "navigationReadyMs": 167
+    },
+    {
+      "page": "pretest.html",
+      "readyMs": 57,
+      "navigationReadyMs": 74
+    },
+    {
+      "page": "memory.html",
+      "readyMs": 77,
+      "navigationReadyMs": 95
+    },
+    {
+      "page": "nback.html",
+      "readyMs": 78,
+      "navigationReadyMs": 95
+    },
+    {
+      "page": "interference.html",
+      "readyMs": 77,
+      "navigationReadyMs": 95
+    },
+    {
+      "page": "strategies.html",
+      "readyMs": 74,
+      "navigationReadyMs": 92
+    },
+    {
+      "page": "poster.html",
+      "readyMs": 58,
+      "navigationReadyMs": 75
+    },
+    {
+      "page": "detective-duel.html",
+      "readyMs": 31,
+      "navigationReadyMs": 50
+    },
+    {
+      "scenario": "optional-script-delayed-1500ms",
+      "version": "before",
+      "page": "index.html",
+      "elapsedMs": 1564
+    },
+    {
+      "scenario": "optional-script-delayed-1500ms",
+      "version": "after",
+      "page": "index.html",
+      "elapsedMs": 165
+    },
+    {
+      "scenario": "optional-script-delayed-1500ms",
+      "version": "before",
+      "page": "memory.html",
+      "elapsedMs": 1605
+    },
+    {
+      "scenario": "optional-script-delayed-1500ms",
+      "version": "after",
+      "page": "memory.html",
+      "elapsedMs": 183
+    },
+    {
+      "scenario": "case-click-to-ready",
+      "page": "memory.html",
+      "elapsedMs": 273
+    }
+  ]
+}

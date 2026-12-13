@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="assets/page-loading.js" data-inline-loading></script>
   <title>记忆侦探资格审查</title>
   <style>
     :root {
@@ -636,6 +637,7 @@
     const summaryRoot = document.getElementById("summary");
     const status = document.getElementById("status");
 
+    window.BrainPageLoading?.stage("正在恢复实验进度…");
     let state = loadState();
     let knowledgePageIndex = 0;
     let metaPageIndex = 0;
@@ -1166,6 +1168,8 @@
         .replaceAll('"', "&quot;")
         .replaceAll("'", "&#039;");
     }
+    window.MemoryDetectiveTheme?.init();
+    window.BrainPageLoading?.ready();
   </script>
 </body>
 </html>

@@ -88,17 +88,22 @@
 
   applyTheme(readTheme(), false);
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-      bindThemeControls();
-      setupMobileExperimentChrome();
-    }, { once: true });
-  } else {
+  let pageChromeInitialized = false;
+  function initPageChrome() {
+    if (pageChromeInitialized || !document.body) return;
+    pageChromeInitialized = true;
     bindThemeControls();
     setupMobileExperimentChrome();
   }
 
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initPageChrome, { once: true });
+  } else {
+    initPageChrome();
+  }
+
   window.MemoryDetectiveTheme = Object.freeze({
+    init: initPageChrome,
     get: () => document.documentElement.dataset.theme || DEFAULT_THEME,
     set: (theme) => applyTheme(theme, true)
   });

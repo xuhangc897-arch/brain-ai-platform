@@ -127,6 +127,15 @@ for (const htmlFile of files.filter((filePath) => path.extname(filePath).toLower
 }
 
 const health = JSON.parse(fs.readFileSync(path.join(output, "health.json"), "utf8"));
+for (const page of ["index.html", "pretest.html", "memory.html", "nback.html", "interference.html", "strategies.html", "poster.html", "detective-duel.html"]) {
+  const html = fs.readFileSync(path.join(output, page), "utf8");
+  if (!html.includes("<script data-inline-loading>") || html.includes('src="assets/page-loading.js"')) {
+    throw new Error(`${page}: 发布版加载提示必须内嵌，不能额外请求脚本。`);
+  }
+  if (!html.includes('rel="preload" as="script" href="assets/platform-core.js"')) {
+    throw new Error(`${page}: 缺少关键启动脚本预加载。`);
+  }
+}
 if (health.schemaVersion !== 1 || health.status !== "ok" || !health.version || !health.commit) {
   throw new Error("health.json 格式无效。");
 }
