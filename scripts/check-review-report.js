@@ -6,6 +6,7 @@ const path = require("path");
 const vm = require("vm");
 
 const source = fs.readFileSync(path.join(__dirname, "..", "assets", "review.js"), "utf8");
+const strategyResults = fs.readFileSync(path.join(__dirname, "..", "assets", "strategy-results.js"), "utf8");
 const surveyAnswers = (length, value) => Object.fromEntries(Array.from({ length }, (_, index) => [`q${index + 1}`, value]));
 
 function render(activity, experimentResults, cognitiveLoad = { q1: 8, q2: 10 }) {
@@ -24,6 +25,7 @@ function render(activity, experimentResults, cognitiveLoad = { q1: 8, q2: 10 }) 
     }
   };
   context.window = context;
+  vm.runInNewContext(strategyResults, context, { filename: "strategy-results.js" });
   vm.runInNewContext(source, context, { filename: "review.js" });
   const submission = {
     experimentId: activity, studentId: "student-1", studentName: "测试学生", className: "一班", groupName: "一组",
@@ -72,6 +74,21 @@ const nback = render("nback", { testRuns: [
 assert.match(nback.html, /width:0%/);
 assert.match(nback.html, />0%<\/strong>/);
 assert.strictEqual(nback.data.chartRows[0].sampleCount, 1);
+
+const pair = (round, first, second) => [first, second].map((correctCount, index) => ({
+  round, stage: index + 1, strategy: index ? "主动回忆" : "简单复述", itemCount: 6, correctCount,
+  accuracy: Math.round(correctCount / 6 * 100)
+}));
+const strategies = render("strategies", { records: [...pair(1, 1, 3), ...pair(2, 4, 3)] });
+assert.match(strategies.html, /已完成 2\/2 大轮/);
+assert.match(strategies.html, /正确数差 \+2 题，回忆率差 \+33.3 个百分点/);
+assert.match(strategies.html, /正确数差 -1 题，回忆率差 -16.7 个百分点/);
+const mismatch = pair(1, 2, 5);
+mismatch[0].measurementId = "incomplete";
+const partial = render("strategies", { records: [...mismatch, ...pair(2, 0, 0)] });
+assert.match(partial.html, /已完成 1\/2 大轮/);
+assert.match(partial.html, /正确数差 0 题，回忆率差 0 个百分点/);
+assert.doesNotMatch(partial.html, /正确数差 \+3/);
 
 for (const activity of ["interference", "strategies"]) {
   const result = render(activity, { records: [] });

@@ -13,7 +13,7 @@
     memory: [...submission, ...experiment, "assets/knowledge-post-memory.js", "assets/learning-behavior-tracker.js"],
     nback: [...submission, ...experiment, "assets/knowledge-post-nback.js", "assets/learning-behavior-tracker.js"],
     interference: [...submission, ...experiment, "assets/knowledge-post-interference.js", "assets/learning-behavior-tracker.js"],
-    strategies: [...submission, ...experiment, "assets/knowledge-post-strategy.js", "assets/learning-behavior-tracker.js"],
+    strategies: [...submission, ...experiment, "assets/knowledge-post-strategy.js", "assets/strategy-results.js", "assets/learning-behavior-tracker.js"],
     poster: [...submission, ...experiment.filter((resource) => resource !== "assets/headband-guide.js"),
       "assets/knowledge-posttest.js", "assets/inquiry-ability-survey.js", "assets/report-archive.js",
       "assets/student-memory.js", "assets/learning-diagnosis.js"],

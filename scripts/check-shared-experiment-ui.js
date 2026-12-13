@@ -206,7 +206,19 @@ assert(sharedExperimentTheme.includes("has-virtual-agent .evidence-page .actions
 const strategies = source("strategies.html");
 assert(strategies.includes("plan: 7") && !strategies.includes('title: "材料五：突袭测试与结果"'), "strategy plan pagination must contain seven pages with one material-five page");
 assert(strategies.includes(".plan-reading-page { font-size: 18px; line-height: 1.8; }"), "strategy plan must use shared reading typography");
-assert(/\.material-match-page \.reading-card p \{[^}]*font-size: 15px; line-height: 1\.55;/.test(strategies), "strategy matching must use compact typography for both reading panels");
+assert(/\.material-match-page \.reading-card p \{[^}]*font-size: 17px; line-height: 1\.7;/.test(strategies), "strategy matching must use the enlarged reading typography");
+const strategyInteractions = strategies.slice(strategies.indexOf("function bindQuestionStrategyEvents()"), strategies.indexOf("function bindGameEvents()"));
+assert(strategyInteractions.includes("target.dataset.dropPreview") && !strategyInteractions.includes("renderStep()"), "strategy selection and drag previews must update in place");
+const strategyQuestion = {};
+vm.runInNewContext(strategies.slice(strategies.indexOf("function hasQuestionPair("), strategies.indexOf("function getStrategyExplanations()")), Object.assign(strategyQuestion, {
+  EXPERIMENT_STRATEGIES: ["主动回忆", "情景关联"],
+  state: { fields: { questionStrategy: "主动回忆", questionStrategy2: "情景关联" } },
+  escapeHtml: String, renderInquiryScaffold: () => "", renderStrategyChoice: () => ""
+}));
+assert.strictEqual((strategyQuestion.renderResearchQuestionPage().match(/data-question-slot=/g) || []).length, 2, "research question needs two drop targets");
+for (const [second, valid] of [["", false], ["主动回忆", false], ["情景关联", true]]) {
+  assert.strictEqual(strategyQuestion.hasQuestionPair({ questionStrategy: "主动回忆", questionStrategy2: second }), valid);
+}
 assert(strategies.includes("accent-color: var(--primary)") && strategies.includes("::-webkit-slider-thumb") && strategies.includes("::-moz-range-thumb"), "strategy difficulty sliders must use the active theme color");
 assert(strategies.includes("思考：为什么有的材料适合一种策略，而有的材料适合另一种策略？"), "strategy recommendation must include the reflection prompt");
 assert(strategies.includes("中文释义用于辅助记忆，回忆时不需要写出中文。") && strategies.match(/回忆时需要按顺序写出。/g)?.length >= 2, "strategy memory and recall must explain ordered English-only responses");

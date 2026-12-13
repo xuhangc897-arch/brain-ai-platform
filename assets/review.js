@@ -347,7 +347,7 @@
     const summary = Array.from(grouped.values()).sort((left, right) => (left.round - right.round) || (left.stage - right.stage)).map((group) => {
       const accuracy = group.records.map((record) => number(record.accuracy)).filter((value) => value >= 0);
       const correct = group.records.map((record) => number(record.correctCount)).filter((value) => value >= 0);
-      const averageAccuracy = accuracy.length ? Math.round(avg(accuracy)) : 0;
+      const averageAccuracy = accuracy.length ? round(avg(accuracy), 1) : 0;
       const averageCorrect = correct.length ? round(avg(correct), 1) : 0;
       return Object.assign(group, {
         value: averageAccuracy,
@@ -356,8 +356,12 @@
         sampleCount: accuracy.length
       });
     });
-    const completed = new Set(records.filter((record) => record.round && record.stage).map((record) => `${number(record.round)}-${number(record.stage)}`));
-    const completionText = ["1-1", "1-2", "2-1", "2-2"].every((key) => completed.has(key)) ? "四个组合均已完成" : `已完成 ${completed.size}/4 个组合`;
+    const { completedRounds, signed } = window.BrainStrategyResults;
+    const completed = completedRounds(records, fields.participantId || state.studentId);
+    const completionText = `已完成 ${completed.length}/2 大轮`;
+    const differences = completed.map(({ round, strategy, correctDifference, accuracyDifference }) =>
+      `第${round}大轮（${strategy.strategy}）：正确数差 ${signed(correctDifference)} 题，回忆率差 ${signed(accuracyDifference)} 个百分点`).join("；");
+    const observation = fields.headbandSkipped ? "没用头环" : fields.headband;
     const materialLabels = { word: "英文单词", poem: "古诗", idiom: "中文词语/成语", code: "数字字母串（历史记录）", formula: "公式（历史记录）" };
     const roundPlanText = (round) => {
       const prefix = `round${round}`;
@@ -387,7 +391,7 @@
         ["作出假设", hypothesisThought],
         ["制定计划", `${experimentPlan}；找不同 ${safe(fields.puzzleSeconds)} 秒；测试 ${safe(fields.testSeconds)} 秒。`],
         ["搜集证据", `${completionText}，共记录 ${count(records)} 条记忆策略数据。`],
-        ["处理信息", fields.headband],
+        ["处理信息", observation],
         ["得出结论", conclusionThought]
       ],
       resultTitle: "不同策略下的记忆表现",
@@ -399,9 +403,10 @@
         ["研究问题（小组）", researchQuestion],
         ["研究假设", hypothesisThought],
         ["实验计划", experimentPlan],
-        ["组合完成情况", completionText],
+        ["大轮完成情况", completionText],
         ["轮次阶段结果", groupedResult],
-        ["头环观察记录", fields.headband]
+        ...(differences ? [["所选策略 − 简单复述", differences]] : []),
+        ["头环观察记录", observation]
       ],
       conclusion: joinText([conclusionThought, reflectionThought]),
       personalConclusion: fields.conclusion_individual || fields.conclusion,
