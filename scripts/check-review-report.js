@@ -9,7 +9,7 @@ const source = fs.readFileSync(path.join(__dirname, "..", "assets", "review.js")
 const strategyResults = fs.readFileSync(path.join(__dirname, "..", "assets", "strategy-results.js"), "utf8");
 const surveyAnswers = (length, value) => Object.fromEntries(Array.from({ length }, (_, index) => [`q${index + 1}`, value]));
 
-function render(activity, experimentResults, cognitiveLoad = { q1: 8, q2: 10 }) {
+function render(activity, experimentResults, cognitiveLoad = { q1: 8, q2: 10 }, fields = {}) {
   const root = { innerHTML: "", querySelector: () => ({}) };
   const document = { getElementById: (id) => id === "reviewRoot" ? root : null };
   const context = {
@@ -29,7 +29,7 @@ function render(activity, experimentResults, cognitiveLoad = { q1: 8, q2: 10 }) 
   vm.runInNewContext(source, context, { filename: "review.js" });
   const submission = {
     experimentId: activity, studentId: "student-1", studentName: "测试学生", className: "一班", groupName: "一组",
-    answers: { question_individual: "我的研究问题", hypothesis_individual: "我的假设", conclusion_individual: "我的结论" },
+    answers: { ...fields, question_individual: "我的研究问题", hypothesis_individual: "我的假设", conclusion_individual: "我的结论" },
     experimentResults,
     knowledgeQuiz: { attempts: [{ score: 987, answers: { q1: "PRIVATE_QUIZ_ANSWER" } }] },
     surveys: {
@@ -83,6 +83,9 @@ const strategies = render("strategies", { records: [...pair(1, 1, 3), ...pair(2,
 assert.match(strategies.html, /已完成 2\/2 大轮/);
 assert.match(strategies.html, /正确数差 \+2 题，回忆率差 \+33.3 个百分点/);
 assert.match(strategies.html, /正确数差 -1 题，回忆率差 -16.7 个百分点/);
+const times = { memorySeconds: 75, relaxSeconds: 30 };
+assert.match(render("strategies", {}, undefined, times).html, /第一大轮记忆 75 秒，第二大轮记忆 75 秒/);
+assert.match(render("strategies", {}, undefined, { ...times, round1MemorySeconds: 80, round2MemorySeconds: 90 }).html, /第一大轮记忆 80 秒，第二大轮记忆 90 秒/);
 const mismatch = pair(1, 2, 5);
 mismatch[0].measurementId = "incomplete";
 const partial = render("strategies", { records: [...mismatch, ...pair(2, 0, 0)] });
