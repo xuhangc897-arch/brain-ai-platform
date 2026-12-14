@@ -57,14 +57,12 @@
     input:not([type="checkbox"]):not([type="radio"]), textarea, select { min-height: 42px; }
     .analysis-layout .empty-state { min-height: 120px; display: grid; place-items: center; padding: 18px; }
     .team-result-card .panel-body { overflow-x: auto; }
+    .team-result-card table { min-width: 600px; }
     .team-result-card table input { min-height: 38px; padding: 8px 10px; }
     .team-result-card th, .team-result-card td { padding: 8px 9px; }
     .team-result-card .member-id-col { width: 140px; }
     .team-result-card .member-id-input { width: 130px; max-width: 100%; }
     .team-result-card .result-number-input { width: 120px; max-width: 100%; }
-    .team-result-card .percent-input { display: inline-flex; align-items: center; gap: 6px; }
-    .team-result-card .percent-input input { width: 120px; }
-    .team-result-card .unit-mark { color: var(--muted); font-weight: 800; }
     .reflection-layout textarea { min-height: 140px; }
     .reflection-layout textarea::placeholder { color: #98a2b3; opacity: 1; }
     .reflection-layout textarea:focus::placeholder { color: transparent; }
@@ -147,6 +145,7 @@
     .timer-fill { width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--green), var(--amber)); transition: width .08s linear; }
     .task-card { width: min(820px, 92%); padding: 24px; border: 1px solid #bfdbfe; border-radius: 8px; background: #eff6ff; color: #1e3a8a; text-align: center; }
     .task-card h3 { margin: 0 0 12px; font-size: 30px; }
+    .task-card .memory-instruction { max-width: 42em; margin: 0 auto 12px; text-align: left; line-height: 1.65; }
     .memory-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; text-align: left; }
     .memory-item { padding: 9px 12px; border-radius: 8px; background: #fff; border: 1px solid #bfdbfe; font-size: 16px; font-weight: 800; }
     .difficulty-controls { display: grid; gap: 12px; }
@@ -159,16 +158,10 @@
     .difficulty-row input[type="range"]::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--primary); }
     .difficulty-row input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border: 2px solid #fff; border-radius: 50%; background: var(--primary); box-shadow: 0 2px 7px rgba(23, 32, 51, .24); }
     .difficulty-value { display: inline-grid; place-items: center; min-height: 34px; border-radius: 8px; background: var(--primary-soft); color: var(--primary-dark); font-weight: 900; }
-    .puzzle-wrap { display: grid; gap: 14px; justify-items: center; }
-    .puzzle-grid { display: grid; grid-template-columns: repeat(9, 36px); gap: 6px; justify-content: center; margin-top: 8px; }
-    .puzzle-cell { display: grid; place-items: center; height: 36px; border-radius: 6px; background: #fff; border: 1px solid #bfdbfe; font-size: 20px; font-weight: 900; }
-    .puzzle-cell.hit { background: #dcfce7; border-color: #86efac; color: #166534; }
-    .puzzle-target { font-size: 15px; color: #344054; font-weight: 800; }
     .answer-box { display: none; width: min(760px, 90%); }
     .answer-box.is-visible { display: block; }
     .answer-box textarea { min-height: 190px; font-size: 18px; }
-    .recall-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
-    .recall-cell { min-height: 54px; font-size: 18px; }
+    .answer-box #recallInstructions { margin: 0 0 12px; text-align: left; }
     .game-side { display: flex; flex-direction: column; gap: 12px; }
     .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .mini-stat { border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: #fff; }
@@ -180,10 +173,6 @@
     th { position: sticky; top: 0; background: #f8fafc; color: #475467; font-weight: 800; }
     .tag { display: inline-flex; min-width: 38px; justify-content: center; padding: 2px 8px; border-radius: 999px; background: #eef2ff; color: #3730a3; font-size: 12px; font-weight: 800; }
     .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
-    .chart { display: grid; gap: 12px; margin-top: 14px; }
-    .bar-row { display: grid; grid-template-columns: 180px 1fr 70px; gap: 12px; align-items: center; }
-    .bar-track { height: 22px; border-radius: 8px; background: #eef2f7; overflow: hidden; }
-    .bar-fill { height: 100%; min-width: 2px; background: linear-gradient(90deg, var(--primary), var(--teal)); }
     .empty-state { border: 1px dashed #cbd5e1; border-radius: 8px; padding: 22px; background: #f8fafc; color: var(--muted); text-align: center; }
     body.is-focus-mode { background: #08111f; }
     body.is-focus-mode .topbar { display: none; }
@@ -206,15 +195,13 @@
     body.is-focus-mode .stage { min-height: 100vh; border: 0; border-radius: 0; background: radial-gradient(circle at center, #12213a 0%, #08111f 66%); }
     body.is-focus-mode .stage-meta { top: 30px; left: 36px; right: 36px; color: #dbeafe; font-size: 20px; }
     body.is-focus-mode .task-card { width: min(920px, calc(100vw - 48px)); padding: 34px; border: 1px solid rgba(255,255,255,.16); background: rgba(248,251,255,.96); box-shadow: 0 28px 90px rgba(37,99,235,.22); }
+    body.is-focus-mode .task-card:has(.memory-instruction) { max-height: calc(100dvh - 140px); overflow-y: auto; }
     body.is-focus-mode .task-card h3 { font-size: 42px; }
     body.is-focus-mode .memory-item { font-size: 19px; }
-    body.is-focus-mode .puzzle-grid { grid-template-columns: repeat(9, 46px); gap: 8px; }
-    body.is-focus-mode .puzzle-cell { height: 46px; font-size: 24px; }
     body.is-focus-mode .answer-box { width: min(860px, calc(100vw - 48px)); padding: 28px; border: 1px solid rgba(255,255,255,.16); border-radius: 8px; background: rgba(15,23,42,.88); box-shadow: 0 28px 90px rgba(0,0,0,.34); }
     body.is-focus-mode .answer-box label { color: #dbeafe; font-size: 20px; text-align: center; }
+    body.is-focus-mode .answer-box #recallInstructions { color: #f4ead8; }
     body.is-focus-mode .answer-box textarea { min-height: 230px; font-size: 22px; background: #f8fbff; }
-    body.is-focus-mode .recall-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    body.is-focus-mode .recall-cell { min-height: 62px; font-size: 22px; background: #f8fbff; }
     body.is-focus-mode .answer-box .btn { min-height: 58px; font-size: 20px; }
     body.is-focus-mode .timer { left: 36px; right: 36px; bottom: 36px; height: 14px; background: rgba(219,234,254,.22); }
     body.is-focus-mode .game-side { position: fixed; left: 50%; bottom: 36px; width: min(620px, calc(100vw - 32px)); transform: translateX(-50%); z-index: 30; pointer-events: none; }
@@ -225,7 +212,7 @@
     .focus-prep-card h3 { margin: 0 0 10px; font-size: 26px; }
     .focus-prep-card p { margin: 0 0 12px; color: #cbd5e1; }
     @media (max-width: 980px) { .step-layout, .analysis-layout, .strategy-game { grid-template-columns: 1fr; } .progress { grid-template-columns: repeat(8, 132px); } .summary-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 640px) { .topbar-inner, .main { padding-left: 14px; padding-right: 14px; } .brand-row, .actions { align-items: stretch; flex-direction: column; } .top-actions, .form-grid, .summary-grid { grid-template-columns: 1fr; flex-direction: column; } .memory-items, .bar-row { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .topbar-inner, .main { padding-left: 14px; padding-right: 14px; } .brand-row, .actions { align-items: stretch; flex-direction: column; } .top-actions, .form-grid, .summary-grid { grid-template-columns: 1fr; flex-direction: column; } .memory-items { grid-template-columns: 1fr; } }
 
     .survey-shell { display: grid; gap: 18px; }
     .survey-intro { padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: linear-gradient(135deg, #ffffff, #eef6ff); }
@@ -409,28 +396,40 @@
       .evidence-start-grid .page-card { padding: 10px 14px; }
       .evidence-start-grid .readonly-summary > div, .evidence-start-grid .combination-progress-item { padding-block: 6px; }
     }
+    .round-stages, .study-columns { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+    .round-stages ol { list-style: none; padding: 0; }
+    .round-stages li { margin-block: 8px; }
+    .round-stages li + li::before { content: "↓"; display: block; color: var(--muted); }
+    .round-stages select { width: 100%; padding: 5px; }
+    .study-columns button { display: block; width: 100%; margin-block: 6px; }
+    .study-columns button:not([draggable="true"]) { border-style: dashed; }
+    .study-order [data-block][hidden] { display: none; }
+    .study-order .strategy-choice[aria-pressed="true"], .study-order [data-over] { outline: 2px solid var(--primary); }
     .readonly-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .readonly-summary > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #f8fbff; }
     .readonly-summary span { display: block; color: var(--muted); font-size: 12px; }
     .readonly-summary strong { display: block; margin-top: 3px; color: #172033; }
     .evidence-task-preview { display: grid; align-content: center; gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: #fbfdff; text-align: center; }
     .strategy-game[hidden] { display: none !important; }
-    .run-results-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 12px; height: 100%; }
+    .run-results-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
+    .step-page-content.evidence-results-page { overflow: auto; }
     .run-result-card { padding: 9px; border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: auto; }
     .run-result-card h4 { margin: 0 0 6px; }
     .run-result-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px; font-size: 12px; }
     .run-result-meta span { padding: 4px 6px; border-radius: 6px; background: #f4f7fb; }
+    .round-recall-details { margin-top: 12px; }
+    .round-recall-details summary { cursor: pointer; font-weight: 700; }
+    .round-recall-details h5 { margin: 12px 0 0; }
+    .recall-submission { margin-top: 8px; font-size: 12px; }
+    .recall-submission p { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
     .trial-result-list { display: grid; gap: 4px; margin-top: 8px; }
     .trial-result-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr) 38px; gap: 5px; align-items: center; padding: 3px 5px; border-bottom: 1px solid var(--line); font-size: 12px; }
     .trial-result-row.is-correct strong { color: var(--green); }
     .trial-result-row.is-wrong strong { color: var(--red); }
     .step-page-content.analysis-summary-page { overflow: auto; }
     .analysis-summary-page .analysis-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    .analysis-summary-page .bar-row { grid-template-columns: min(48%, 320px) 1fr 70px; }
     .analysis-summary-page .panel-body { padding: 12px; overflow-x: auto; }
     .analysis-summary-page table th, .analysis-summary-page table td { padding: 6px 8px; }
-    .analysis-summary-page .chart { gap: 6px; margin-top: 6px; }
-    .analysis-summary-page .bar-track { height: 16px; }
     .score-input-page .score-layout { grid-template-columns: 1fr; }
     .score-input-page .score-record-list { display: none; }
     .score-input-page .page-card { padding: 6px 8px; }
@@ -473,9 +472,7 @@
     html[data-theme="archive"] body.experiment-page .headband-modal-card { border-color: var(--line); background: #fffaf2; color: var(--ink); box-shadow: 0 8px 24px rgba(80,50,20,.07); }
     html[data-theme="archive"] body.experiment-page .run-result-meta span,
     html[data-theme="archive"] body.experiment-page .task-card { background: #f4ead8; color: #65471f; border-color: #c9aa78; }
-    html[data-theme="archive"] body.experiment-page .bar-track,
     html[data-theme="archive"] body.experiment-page .timer { background: #e8dcc8; }
-    html[data-theme="archive"] body.experiment-page .bar-fill,
     html[data-theme="archive"] body.experiment-page .timer-fill { background: linear-gradient(90deg, #9b7135, #5f765e); }
     html[data-theme="archive"] body.experiment-page .quiz-option.is-selected { border-color: #9b7135; background: #f1e3ca; color: #65471f; }
     html[data-theme="archive"] body.experiment-page .quiz-card p { color: var(--ink); }
@@ -491,7 +488,6 @@
       .main.is-paged-step > .panel { display: block; height: auto; min-height: calc(100dvh - 132px); overflow: visible; }
       .main.is-paged-step > .panel > .panel-body, .step-page-content { height: auto; overflow: visible; }
       .evidence-start-grid, .run-results-grid, .score-history-grid { grid-template-columns: 1fr; }
-      .run-results-grid { height: auto; grid-auto-rows: auto; }
       .paged-thinking .thinking-layer, .compact-form-grid, .readonly-summary { grid-template-columns: 1fr; }
       .round-plan-page .round-plan-card, .round-plan-page .difficulty-controls { grid-template-columns: 1fr; }
       .round-plan-page .round-plan-card > h4, .round-plan-page .round-plan-card > p, .round-plan-page .round-plan-card > .field:last-child { grid-column: auto; }
@@ -584,7 +580,9 @@
       { id: "reflection", title: "反思交流", minutes: "15分钟", taskDescription: "反思实验设计、意外结果以及不同策略适用的学习内容。" },
       { id: "posttest", title: "侦探小结", minutes: "15分钟", taskDescription: "完成知识点测试、元认知问卷和科学探究活动参与情况调查问卷。" }
     ];
-    const MATERIAL_TYPE_LABELS = { word: "英文单词", poem: "古诗", idiom: "中文词语/成语", code: "数字字母串（历史记录）", formula: "公式（历史记录）" };
+    const MATERIAL_TYPE_LABELS = { word: "英文单词", poem: "古诗", idiom: "四字成语", code: "数字字母串（历史记录）", formula: "公式（历史记录）" };
+    const STUDY_BLOCKS = ["回忆单词", "主动回忆", "学习单词", "机械复述", "回忆单词", "学习单词"];
+    const STUDY_SEQUENCE = ["学习单词", "机械复述", "回忆单词", "学习单词", "主动回忆", "回忆单词"];
     const RECOMMENDED_MATERIALS = {
       "情景关联": ["poem"],
       "主动回忆": ["word", "poem", "idiom"],
@@ -594,6 +592,7 @@
     };
     const BETWEEN_STAGES_SECONDS = 30;
     const DIFFICULTY_LABELS = { low: "初级", mid: "中级", high: "高级" };
+    const MAX_MATERIALS_PER_DIFFICULTY = 8;
     const MATERIAL_USAGE_STORAGE_KEY = window.BrainPlatform.storage.scopedKey("strategies-material-usage-v1");
     function createMaterial(type, difficulty, display, answer = display) {
       return { id: `${type}-${difficulty}-${answer}`, type, difficulty, display, answer };
@@ -601,24 +600,147 @@
     function buildMaterials(type, difficulty, entries) {
       return entries.map((entry) => Array.isArray(entry) ? createMaterial(type, difficulty, entry[0], entry[1]) : createMaterial(type, difficulty, entry));
     }
+    // Keep earlier excerpts searchable without displaying them or scoring them.
+    const earlierPoemLines = new Map();
+    function buildPoems(difficulty, entries) {
+      return entries.map((entry) => {
+        const [display, earlierLines] = Array.isArray(entry) ? entry : [entry];
+        const item = createMaterial("poem", difficulty, display);
+        if (earlierLines) earlierPoemLines.set(item.id, earlierLines);
+        return item;
+      });
+    }
     const materialBank = {
       word: {
-        low: buildMaterials("word", "low", [["book 书本","book"],["chair 椅子","chair"],["water 水","water"],["bread 面包","bread"],["clock 时钟","clock"],["house 房子","house"],["apple 苹果","apple"],["river 河流","river"],["cloud 云朵","cloud"],["grass 草地","grass"],["shirt 衬衫","shirt"],["train 火车","train"],["beach 海滩","beach"],["spoon 勺子","spoon"],["tiger 老虎","tiger"],["horse 马","horse"],["sheep 绵羊","sheep"],["light 灯光","light"],["stone 石头","stone"],["plant 植物","plant"],["juice 果汁","juice"],["phone 电话","phone"],["table 桌子","table"],["brush 刷子","brush"]]),
-        mid: buildMaterials("word", "mid", [["family 家庭","family"],["school 学校","school"],["garden 花园","garden"],["window 窗户","window"],["travel 旅行","travel"],["music 音乐","music"],["summer 夏天","summer"],["yellow 黄色","yellow"],["friend 朋友","friend"],["market 市场","market"],["village 村庄","village"],["picture 图片","picture"],["morning 早晨","morning"],["kitchen 厨房","kitchen"],["animal 动物","animal"],["circle 圆形","circle"],["choose 选择","choose"],["follow 跟随","follow"],["change 改变","change"],["listen 倾听","listen"],["answer 回答","answer"],["collect 收集","collect"],["protect 保护","protect"],["improve 改善","improve"]]),
-        high: buildMaterials("word", "high", [["memory 记忆","memory"],["reason 原因","reason"],["future 未来","future"],["effort 努力","effort"],["process 过程","process"],["courage 勇气","courage"],["balance 平衡","balance"],["freedom 自由","freedom"],["respect 尊重","respect"],["success 成功","success"],["mistake 错误","mistake"],["purpose 目的","purpose"],["imagine 想象","imagine"],["compare 比较","compare"],["explain 解释","explain"],["decide 决定","decide"],["prepare 准备","prepare"],["connect 联系","connect"],["organize 组织","organize"],["attention 注意","attention"],["different 不同的","different"],["important 重要的","important"],["possible 可能的","possible"],["remember 记住","remember"]])
+        low: buildMaterials("word", "low", [
+          ["book 书本","book"], ["chair 椅子","chair"], ["water 水","water"], ["bread 面包","bread"],
+          ["clock 时钟","clock"], ["house 房子","house"], ["apple 苹果","apple"], ["river 河流","river"],
+          ["cloud 云朵","cloud"], ["grass 草地","grass"], ["shirt 衬衫","shirt"], ["train 火车","train"],
+          ["beach 海滩","beach"], ["spoon 勺子","spoon"], ["tiger 老虎","tiger"], ["horse 马","horse"],
+          ["sheep 绵羊","sheep"], ["light 灯光","light"], ["stone 石头","stone"], ["plant 植物","plant"],
+          ["juice 果汁","juice"], ["phone 电话","phone"], ["table 桌子","table"], ["brush 刷子","brush"],
+          ["ball 球","ball"], ["rain 雨","rain"], ["milk 牛奶","milk"], ["star 星星","star"],
+          ["fish 鱼","fish"], ["bird 鸟","bird"], ["leaf 叶子","leaf"], ["snow 雪","snow"]
+        ]),
+        mid: buildMaterials("word", "mid", [
+          ["family 家庭","family"], ["school 学校","school"], ["garden 花园","garden"], ["window 窗户","window"],
+          ["travel 旅行","travel"], ["music 音乐","music"], ["summer 夏天","summer"], ["yellow 黄色","yellow"],
+          ["friend 朋友","friend"], ["market 市场","market"], ["village 村庄","village"], ["picture 图片","picture"],
+          ["morning 早晨","morning"], ["kitchen 厨房","kitchen"], ["animal 动物","animal"], ["circle 圆形","circle"],
+          ["choose 选择","choose"], ["follow 跟随","follow"], ["change 改变","change"], ["listen 倾听","listen"],
+          ["answer 回答","answer"], ["collect 收集","collect"], ["protect 保护","protect"], ["improve 改善","improve"],
+          ["orange 橙子","orange"], ["pencil 铅笔","pencil"], ["flower 花","flower"], ["bridge 桥","bridge"],
+          ["basket 篮子","basket"], ["lesson 课程","lesson"], ["spring 春天","spring"], ["doctor 医生","doctor"]
+        ]),
+        high: buildMaterials("word", "high", [
+          ["memory 记忆","memory"], ["reason 原因","reason"], ["future 未来","future"], ["effort 努力","effort"],
+          ["process 过程","process"], ["courage 勇气","courage"], ["balance 平衡","balance"], ["freedom 自由","freedom"],
+          ["respect 尊重","respect"], ["success 成功","success"], ["mistake 错误","mistake"], ["purpose 目的","purpose"],
+          ["imagine 想象","imagine"], ["compare 比较","compare"], ["explain 解释","explain"], ["decide 决定","decide"],
+          ["prepare 准备","prepare"], ["connect 联系","connect"], ["organize 组织","organize"], ["attention 注意","attention"],
+          ["different 不同的","different"], ["important 重要的","important"], ["possible 可能的","possible"], ["remember 记住","remember"],
+          ["support 支持","support"], ["develop 发展","develop"], ["examine 检查","examine"], ["measure 测量","measure"],
+          ["problem 问题","problem"], ["solution 解决办法","solution"], ["language 语言","language"], ["exercise 锻炼","exercise"]
+        ])
       },
       poem: {
-        low: buildMaterials("poem", "low", ["床前明月光。","疑是地上霜。","白日依山尽。","黄河入海流。","春眠不觉晓。","处处闻啼鸟。","锄禾日当午。","汗滴禾下土。","松下问童子。","言师采药去。","空山不见人。","但闻人语响。","举头望明月。","低头思故乡。","欲穷千里目。","更上一层楼。","小荷才露尖尖角。","早有蜻蜓立上头。","儿童散学归来早。","忙趁东风放纸鸢。","停车坐爱枫林晚。","霜叶红于二月花。","不知细叶谁裁出。","二月春风似剪刀。"]),
-        mid: buildMaterials("poem", "mid", ["接天莲叶无穷碧，映日荷花别样红。","桃花潭水深千尺，不及汪伦送我情。","飞流直下三千尺，疑是银河落九天。","两岸猿声啼不住，轻舟已过万重山。","日照香炉生紫烟，遥看瀑布挂前川。","孤帆远影碧空尽，唯见长江天际流。","千里莺啼绿映红，水村山郭酒旗风。","等闲识得东风面，万紫千红总是春。","竹外桃花三两枝，春江水暖鸭先知。","春色满园关不住，一枝红杏出墙来。","野火烧不尽，春风吹又生。","谁知盘中餐，粒粒皆辛苦。","湖光秋月两相和，潭面无风镜未磨。","小时不识月，呼作白玉盘。","梅子金黄杏子肥，麦花雪白菜花稀。","危楼高百尺，手可摘星辰。","路人借问遥招手，怕得鱼惊不应人。","借问酒家何处有，牧童遥指杏花村。","小娃撑小艇，偷采白莲回。","千磨万击还坚劲，任尔东西南北风。","大漠沙如雪，燕山月似钩。","儿童急走追黄蝶，飞入菜花无处寻。","独在异乡为异客，每逢佳节倍思亲。","夕阳无限好，只是近黄昏。"]),
-        high: buildMaterials("poem", "high", ["床前明月光，疑是地上霜。举头望明月，低头思故乡。","白日依山尽，黄河入海流。欲穷千里目，更上一层楼。","春眠不觉晓，处处闻啼鸟。夜来风雨声，花落知多少。","锄禾日当午，汗滴禾下土。谁知盘中餐，粒粒皆辛苦。","松下问童子，言师采药去。只在此山中，云深不知处。","空山不见人，但闻人语响。返景入深林，复照青苔上。","远看山有色，近听水无声。春去花还在，人来鸟不惊。","鹅鹅鹅，曲项向天歌。白毛浮绿水，红掌拨清波。","解落三秋叶，能开二月花。过江千尺浪，入竹万竿斜。","一去二三里，烟村四五家。亭台六七座，八九十枝花。","泉眼无声惜细流，树阴照水爱晴柔。小荷才露尖尖角，早有蜻蜓立上头。","草长莺飞二月天，拂堤杨柳醉春烟。儿童散学归来早，忙趁东风放纸鸢。","远上寒山石径斜，白云生处有人家。停车坐爱枫林晚，霜叶红于二月花。","碧玉妆成一树高，万条垂下绿丝绦。不知细叶谁裁出，二月春风似剪刀。","迟日江山丽，春风花草香。泥融飞燕子，沙暖睡鸳鸯。","危楼高百尺，手可摘星辰。不敢高声语，恐惊天上人。","小时不识月，呼作白玉盘。又疑瑶台镜，飞在青云端。","小娃撑小艇，偷采白莲回。不解藏踪迹，浮萍一道开。","篱落疏疏一径深，树头花落未成阴。儿童急走追黄蝶，飞入菜花无处寻。","墙角数枝梅，凌寒独自开。遥知不是雪，为有暗香来。","咬定青山不放松，立根原在破岩中。千磨万击还坚劲，任尔东西南北风。","横看成岭侧成峰，远近高低各不同。不识高山真面目，只因身在此山中。","天门中断楚江开，碧水东流至此回。两岸青山相对出，孤帆一片日边来。","朝辞白帝彩云间，千里江陵一日还。两岸猿声啼不住，轻舟已过万重山。"])
+        low: buildPoems("low", [
+          "江南可采莲。", "月黑雁飞高。",
+          "慈母手中线。", "春种一粒粟。",
+          "牧童骑黄牛。", "愿驰千里足。",
+          "海内存知己。", "前不见古人。",
+          "国破山河在。", "会当凌绝顶。",
+          ["野火烧不尽。","春风吹又生"], ["大漠沙如雪。","燕山月似钩"],
+          ["夕阳无限好。","只是近黄昏"], ["采菊东篱下。","悠然见南山"],
+          ["大漠孤烟直。","长河落日圆"], ["海日生残夜。","江春入旧年"],
+          ["明月松间照。","清泉石上流"], ["白日依山尽。","黄河入海流，欲穷千里目，更上一层楼"],
+          ["春眠不觉晓。","处处闻啼鸟，夜来风雨声，花落知多少"], ["锄禾日当午。","汗滴禾下土，谁知盘中餐，粒粒皆辛苦"],
+          ["空山不见人。","但闻人语响，返景入深林，复照青苔上"], ["远看山有色。","近听水无声，春去花还在，人来鸟不惊"],
+          ["白毛浮绿水。","鹅鹅鹅，曲项向天歌，红掌拨清波"], ["解落三秋叶。","能开二月花，过江千尺浪，入竹万竿斜"],
+          ["一去二三里。","烟村四五家，亭台六七座，八九十枝花"], ["迟日江山丽。","春风花草香，泥融飞燕子，沙暖睡鸳鸯"],
+          ["危楼高百尺。","手可摘星辰，不敢高声语，恐惊天上人"], ["小时不识月。","呼作白玉盘，又疑瑶台镜，飞在青云端"],
+          ["小娃撑小艇。","偷采白莲回，不解藏踪迹，浮萍一道开"], ["墙角数枝梅。","凌寒独自开，遥知不是雪，为有暗香来"],
+          ["江上往来人。","但爱鲈鱼美，君看一叶舟，出没风波里"], ["生当作人杰。","死亦为鬼雄，至今思项羽，不肯过江东"]
+        ]),
+        mid: buildPoems("mid", [
+          "风吹草低见牛羊。", "寒雨连江夜入吴。",
+          "西出阳关无故人。", "莫愁前路无知己。",
+          "西塞山前白鹭飞。", "天街小雨润如酥。",
+          "九曲黄河万里沙。", "不论平地与山尖。",
+          "黑云翻墨未遮山。", "梅子黄时日日晴。",
+          "三万里河东入海。", "昼出耘田夜绩麻。",
+          "半亩方塘一鉴开。", "山外青山楼外楼。",
+          "绿遍山原白满川。", "长风破浪会有时。",
+          "八月秋高风怒号。", "忽如一夜春风来。",
+          "一曲新词酒一杯。", "老夫聊发少年狂。",
+          "东风不与周郎便。", "落红不是无情物。",
+          ["接天莲叶无穷碧。","映日荷花别样红"], ["桃花潭水深千尺。","不及汪伦送我情"],
+          ["孤帆远影碧空尽。","唯见长江天际流"], ["千里莺啼绿映红。","水村山郭酒旗风"],
+          ["等闲识得东风面。","万紫千红总是春"], ["竹外桃花三两枝。","春江水暖鸭先知"],
+          ["春色满园关不住。","一枝红杏出墙来"], ["湖光秋月两相和。","潭面无风镜未磨"],
+          ["梅子金黄杏子肥。","麦花雪白菜花稀"], ["路人借问遥招手。","怕得鱼惊不应人"]
+        ]),
+        high: buildPoems("high", [
+          "独在异乡为异客，每逢佳节倍思亲。", "秦时明月汉时关，万里长征人未还。",
+          "月落乌啼霜满天，江枫渔火对愁眠。", "春潮带雨晚来急，野渡无人舟自横。",
+          "爆竹声中一岁除，春风送暖入屠苏。", "春风又绿江南岸，明月何时照我还。",
+          "王师北定中原日，家祭无忘告乃翁。", "不要人夸好颜色，只留清气满乾坤。",
+          "粉骨碎身浑不怕，要留清白在人间。", "我劝天公重抖擞，不拘一格降人才。",
+          "沉舟侧畔千帆过，病树前头万木春。", "千山鸟飞绝，万径人踪灭。",
+          "山重水复疑无路，柳暗花明又一村。", "人生自古谁无死，留取丹心照汗青。",
+          "乱花渐欲迷人眼，浅草才能没马蹄。", ["床前明月光，疑是地上霜。","举头望明月，低头思故乡"],
+          ["松下问童子，言师采药去。","只在此山中，云深不知处"], ["泉眼无声惜细流，树阴照水爱晴柔。","小荷才露尖尖角，早有蜻蜓立上头"],
+          ["草长莺飞二月天，拂堤杨柳醉春烟。","儿童散学归来早，忙趁东风放纸鸢"], ["远上寒山石径斜，白云生处有人家。","停车坐爱枫林晚，霜叶红于二月花"],
+          ["碧玉妆成一树高，万条垂下绿丝绦。","不知细叶谁裁出，二月春风似剪刀"], ["篱落疏疏一径深，树头花落未成阴。","儿童急走追黄蝶，飞入菜花无处寻"],
+          ["咬定青山不放松，立根原在破岩中。","千磨万击还坚劲，任尔东西南北风"], ["横看成岭侧成峰，远近高低各不同。","不识高山真面目，只因身在此山中"],
+          ["天门中断楚江开，碧水东流至此回。","两岸青山相对出，孤帆一片日边来"], ["朝辞白帝彩云间，千里江陵一日还。","两岸猿声啼不住，轻舟已过万重山"],
+          ["飞流直下三千尺，疑是银河落九天。","日照香炉生紫烟，遥看瀑布挂前川"], ["好雨知时节，当春乃发生。","随风潜入夜，润物细无声"],
+          ["两个黄鹂鸣翠柳，一行白鹭上青天。","窗含西岭千秋雪，门泊东吴万里船"], ["借问酒家何处有，牧童遥指杏花村。","清明时节雨纷纷，路上行人欲断魂"],
+          ["葡萄美酒夜光杯，欲饮琵琶马上催。","醉卧沙场君莫笑，古来征战几人回"], ["少小离家老大回，乡音无改鬓毛衰。","儿童相见不相识，笑问客从何处来"]
+        ])
       },
       idiom: {
-        low: buildMaterials("idiom", "low", ["苹果","书包","雨伞","桌子","汽车","小鸟","皮球","窗户","铅笔","河流","月亮","花朵","面包","时钟","森林","杯子","火车","鞋子","大树","毛巾","钥匙","蜡烛","帽子","石头"]),
-        mid: buildMaterials("idiom", "mid", ["苹果 雨伞","书包 河流","汽车 花朵","桌子 月亮","小鸟 时钟","皮球 森林","铅笔 面包","窗户 火车","杯子 大树","鞋子 蜡烛","毛巾 石头","钥匙 帽子","香蕉 台灯","校门 白云","轮船 牙刷","草地 手套","镜子 小鱼","房子 星星","树叶 水壶","篮球 田野","衣服 小船","电话 雪花","教室 蝴蝶","太阳 纸张"]),
-        high: buildMaterials("idiom", "high", ["目标 方法 责任","计划 选择 过程","原因 结果 变化","规则 机会 方向","努力 信心 习惯","时间 顺序 重点","理解 判断 观点","合作 交流 任务","勇气 耐心 诚实","经验 问题 答案","开始 发展 完成","需要 可能 影响","想法 行动 收获","比较 分析 总结","记忆 注意 思考","学习 练习 进步","关系 条件 作用","内容 形式 意义","准备 尝试 改进","发现 解释 证明","安全 健康 环境","尊重 友好 公平","困难 办法 希望","过去 现在 未来"])
+        low: buildMaterials("idiom", "low", [
+          "一心一意", "三心二意", "七上八下", "五花八门",
+          "四面八方", "十全十美", "千山万水", "大同小异",
+          "大手大脚", "小心翼翼", "井井有条", "目不转睛",
+          "手忙脚乱", "东张西望", "自言自语", "有说有笑",
+          "欢天喜地", "鸟语花香", "山清水秀", "风和日丽",
+          "争先恐后", "成群结队", "自由自在", "眉开眼笑",
+          "不声不响", "形影不离", "不知不觉", "一模一样",
+          "白纸黑字", "左顾右盼", "百发百中", "人山人海"
+        ]),
+        mid: buildMaterials("idiom", "mid", [
+          "守株待兔", "掩耳盗铃", "画蛇添足", "亡羊补牢",
+          "井底之蛙", "对牛弹琴", "盲人摸象", "狐假虎威",
+          "叶公好龙", "自相矛盾", "纸上谈兵", "刻舟求剑",
+          "走马观花", "拔苗助长", "画龙点睛", "望梅止渴",
+          "杯弓蛇影", "愚公移山", "口是心非", "半途而废",
+          "事半功倍", "脱口而出", "雪中送炭", "锦上添花",
+          "专心致志", "一本正经", "不约而同", "百折不回",
+          "临危不惧", "喜出望外", "恍然大悟", "随遇而安"
+        ]),
+        high: buildMaterials("idiom", "high", [
+          "循序渐进", "举一反三", "温故知新", "触类旁通",
+          "实事求是", "推陈出新", "集思广益", "持之以恒",
+          "滴水穿石", "迎刃而解", "水到渠成", "始终如一",
+          "脚踏实地", "取长补短", "精益求精", "适可而止",
+          "见微知著", "深思熟虑", "明察秋毫", "承前启后",
+          "防微杜渐", "化险为夷", "随机应变", "知难而进",
+          "量力而行", "居安思危", "同舟共济", "一视同仁",
+          "当机立断", "各得其所", "独当一面", "以身作则"
+        ])
       }
     };
     const MEMORY_STRATEGIES = ["简单复述", "情景关联", "主动回忆", "新旧知识关联", "信息可视化", "线索提取"];
+    const MEMORY_STRATEGY_INSTRUCTIONS = {
+      "简单复述": "请使用【简单复述】的策略帮助记忆。你可以按照顺序大声朗读这些记忆材料，读完一遍后再从头开始读，通过不断重复朗读来加深记忆。",
+      "主动回忆": "请使用【主动回忆】的策略帮助记忆。你可以先阅读一遍记忆材料，然后用手或纸张遮住材料，尝试按照顺序回忆刚才看到的内容，再对照原来的材料，检查自己有没有记错或遗漏。",
+      "情景关联": "请使用【情景关联】的策略帮助记忆。你可以在脑海中想象一个具体的场景，将需要记住的内容与这个场景中的人物、物品或发生的事情联系起来。回忆时，试着通过重现这个场景来想起记忆内容。",
+      "新旧知识关联": "请使用【新旧知识关联】的策略帮助记忆。你可以想一想，这些需要记住的内容与你以前学过的哪些知识有关，尝试找出它们之间的联系，利用自己已经掌握的知识帮助记忆新的内容。",
+      "线索提取": "请使用【线索提取】的策略帮助记忆。你可以仔细观察记忆材料，找出其中相同或相似的元素，也可以提取关键词、首字母，或者编成容易记住的顺口溜，利用这些线索帮助自己回忆完整的内容。",
+      "信息可视化": "请使用【信息可视化】的策略帮助记忆。你可以尝试在草稿纸上绘制简单的思维导图、示意图或小图画，将需要记住的内容用图形、箭头等方式组织起来，让原本零散的信息变得更加直观、有条理。"
+    };
     const EXPERIMENT_STRATEGIES = MEMORY_STRATEGIES.filter((strategy) => strategy !== "简单复述");
     const SHUFFLED_STRATEGIES = ["主动回忆", "线索提取", "简单复述", "信息可视化", "情景关联", "新旧知识关联"];
     const STRATEGY_MATCH_ANSWERS = {
@@ -755,6 +877,7 @@
         question: "",
         questionStrategy: "",
         questionStrategy2: "",
+        studyOrder: Array(6).fill(null),
         brainstormIndividual: "",
         brainstormGroup: "",
         hypothesis1: "",
@@ -769,13 +892,13 @@
         round1LowCount: 2,
         round1MidCount: 2,
         round1HighCount: 2,
-        round2MaterialType: "word",
+        round2MaterialType: "poem",
         round2LowCount: 2,
         round2MidCount: 2,
         round2HighCount: 2,
         memorySeconds: 60,
-        puzzleSeconds: 30,
-        testSeconds: 60,
+        relaxSeconds: 30,
+        testSeconds: null,
         leader: "",
         recorder: "",
         memberA: "",
@@ -857,16 +980,39 @@
       const removedCodeRecords = incomingRecords.some(isCodeMaterialRecord);
       Object.assign(merged, incoming);
       merged.fields = Object.assign({}, base.fields, incoming.fields || {});
+      const fields = merged.fields;
+      fields.memorySeconds = clamp(fields.memorySeconds, 60, 180, 60);
+      fields.relaxSeconds = clamp(incoming.fields?.relaxSeconds ?? incoming.fields?.puzzleSeconds, 30, 180, 30);
+      fields.testSeconds = null;
+      const savedOrder = incoming.fields?.studyOrder;
+      const placedBlocks = new Set();
+      fields.studyOrder = base.fields.studyOrder.map((_, index) => {
+        const block = Array.isArray(savedOrder) ? savedOrder[index] : null;
+        if (!Number.isInteger(block) || !STUDY_BLOCKS[block] || placedBlocks.has(block)) return null;
+        placedBlocks.add(block);
+        return block;
+      });
       migrateTeamResultFields(merged.fields);
-      if (merged.fields.strategy1 === "简单复述") merged.fields.strategy1 = "主动回忆";
       merged.fields.stage1Strategy = "简单复述";
       [1, 2].forEach((round) => {
+        const strategyField = `strategy${round}`;
+        const questionStrategy = getQuestionStrategy(round, fields);
+        const unmeasuredLegacyRound = !Array.isArray(savedOrder) && !incomingRecords.some((record) => Number(record.round) === round);
+        if (!EXPERIMENT_STRATEGIES.includes(fields[strategyField]) || (unmeasuredLegacyRound && fields[strategyField] === base.fields[strategyField])) {
+          fields[strategyField] = questionStrategy;
+        }
         const field = `round${round}MaterialType`;
-        if (merged.fields[field] === "code") merged.fields[field] = "word";
+        const savedMaterial = incoming.fields?.[field];
+        if (!Object.hasOwn(materialBank, savedMaterial) || (unmeasuredLegacyRound && savedMaterial === "word")) {
+          fields[field] = RECOMMENDED_MATERIALS[fields[strategyField]][0];
+        }
         for (const key of [`hypothesis${round}`, `hypothesis${round}_group`]) {
-          const strategy = merged.fields[`strategy${round}`];
-          const previous = merged.fields[key];
-          if (previous && getHypothesisJudgement(previous + "。", strategy)) merged.fields[key] = previous + "。";
+          const previous = fields[key];
+          if (previous && getHypothesisJudgement(previous + "。", questionStrategy)) fields[key] = previous + "。";
+          if (EXPERIMENT_STRATEGIES.some((strategy) => strategy !== questionStrategy && (getHypothesisJudgement(previous, strategy) || getHypothesisJudgement(previous + "。", strategy)))) {
+            fields[key] = "";
+            if (key.endsWith("_group")) fields.hypothesis_group = "";
+          }
         }
       });
       const usedStrategies = new Set();
@@ -1032,11 +1178,11 @@
     function syncThinkingFields() {
       const fields = state.fields;
       if (hasQuestionPair(fields)) {
-        fields.question = `${fields.questionStrategy}和${fields.questionStrategy2}可以改善长时记忆吗？`;
+        fields.question = `相比简单复述，${fields.questionStrategy}和${fields.questionStrategy2}可以改善长时记忆吗？`;
       }
       fields.question_individual = fields.brainstormIndividual || "";
       fields.question_group = fields.brainstormGroup || "";
-      fields.hypothesis_individual = joinThoughts([thoughtLine("策略1", fields.strategy1), thoughtLine("策略2", fields.strategy2), thoughtLine("策略1假设", fields.hypothesis1), thoughtLine("策略2假设", fields.hypothesis2)]);
+      fields.hypothesis_individual = joinThoughts([thoughtLine("策略1", getQuestionStrategy(1)), thoughtLine("策略2", getQuestionStrategy(2)), thoughtLine("策略1假设", fields.hypothesis1), thoughtLine("策略2假设", fields.hypothesis2)]);
       fields.hypothesis_group = joinThoughts([thoughtLine("策略1假设", fields.hypothesis1_group), thoughtLine("策略2假设", fields.hypothesis2_group)]) || fields.hypothesis_group || "";
       fields.conclusion_individual = fields.conclusion || "";
       fields.conclusion_group = fields.conclusion_group || "";
@@ -1049,11 +1195,11 @@
       return [["提出问题/头脑风暴-个人思考", fields.brainstormIndividual], ["提出问题/头脑风暴-小组共识", fields.brainstormGroup], ["提出问题/研究问题-小组", fields.question], ["作出假设/策略1假设-个人思考", fields.hypothesis1], ["作出假设/策略1假设-小组共识", fields.hypothesis1_group], ["作出假设/策略2假设-个人思考", fields.hypothesis2], ["作出假设/策略2假设-小组共识", fields.hypothesis2_group], ["得出结论/结论-个人思考", fields.conclusion], ["得出结论/结论-小组共识", fields.conclusion_group], ["反思交流/实验设计改进-个人思考", fields.designImprove], ["反思交流/实验设计改进-小组共识", fields.designImprove_group], ["反思交流/结果意外原因-个人思考", fields.surprise], ["反思交流/结果意外原因-小组共识", fields.surprise_group], ["反思交流/适用性反思-个人思考", fields.applicability], ["反思交流/适用性反思-小组共识", fields.applicability_group]];
     }
     function renderStrategySelect(field, value = state.fields[field], disabled = false) {
-      return `<select data-field="${field}" ${disabled ? "disabled" : ""}>${MEMORY_STRATEGIES.map((strategy)=>`<option value="${strategy}" ${value === strategy ? "selected" : ""}>${strategy}</option>`).join("")}</select>`;
+      return `<select data-field="${field}" ${disabled ? "disabled" : ""}><option value="">未选择记忆策略</option>${MEMORY_STRATEGIES.map((strategy)=>`<option value="${strategy}" ${value === strategy ? "selected" : ""}>${strategy}</option>`).join("")}</select>`;
     }
-    function renderExperimentStrategySelect(field, value = state.fields[field], disabled = false) {
+    function renderExperimentStrategySelect(field, value = state.fields[field], disabled = false, label = "") {
       const normalized = EXPERIMENT_STRATEGIES.includes(value) ? value : EXPERIMENT_STRATEGIES[0];
-      return `<select data-field="${field}" ${disabled ? "disabled" : ""}>${EXPERIMENT_STRATEGIES.map((strategy)=>`<option value="${strategy}" ${normalized === strategy ? "selected" : ""}>${strategy}</option>`).join("")}</select>`;
+      return `<select data-field="${field}" aria-label="${label}" ${disabled ? "disabled" : ""}>${EXPERIMENT_STRATEGIES.map((strategy)=>`<option value="${strategy}" ${normalized === strategy ? "selected" : ""}>${strategy}</option>`).join("")}</select>`;
     }
     function formatMatchSelections() {
       const selections = state.fields.strategyMatchSelections || {};
@@ -1122,9 +1268,10 @@
       }
       if (stepId === "hypothesis") return hasText(fields.hypothesis1) ? 1 : 0;
       if (stepId === "plan") {
-        if (!hasText(fields.strategy1) || !hasText(fields.strategy2)) return 3;
-        if (getPlannedItemCount(1) <= 0) return 4;
-        return 5;
+        if (!studyOrderCorrect()) return 1;
+        if (!hasText(fields.strategy1) || !hasText(fields.strategy2)) return 4;
+        if (getPlannedItemCount(1) <= 0) return 5;
+        return 6;
       }
       if (stepId === "evidence") return hasRequiredCombinationRecords() ? 2 : 0;
       if (stepId === "analysis") return 0;
@@ -1182,7 +1329,7 @@
       const fields = state.fields || {};
       if (stepId === "question") return hasText(fields.brainstormIndividual) && hasText(fields.brainstormGroup) && fields.strategyMatchConfirmed === true && hasQuestionPair(fields);
       if (stepId === "hypothesis") return hasText(fields.hypothesis1) && hasText(fields.hypothesis2);
-      if (stepId === "plan") return hasText(fields.strategy1) && hasText(fields.strategy2) && getPlannedItemCount(1) > 0 && getPlannedItemCount(2) > 0;
+      if (stepId === "plan") return studyOrderCorrect() && hasText(fields.strategy1) && hasText(fields.strategy2) && getPlannedItemCount(1) > 0 && getPlannedItemCount(2) > 0;
       if (stepId === "evidence") return hasRequiredCombinationRecords() && Array.isArray(state.strategyScores) && state.strategyScores.length > 0;
       if (stepId === "analysis") return Array.isArray(state.records) && state.records.length > 0;
       if (stepId === "conclusion") return hasText(fields.conclusion);
@@ -1239,8 +1386,8 @@
       const fixedCounts = {
         question: 3,
         hypothesis: 2,
-        plan: 7,
-        evidence: 3 + Math.max(0, Math.ceil((state.attemptHistory || []).length / 4) - 1) + Math.ceil((state.strategyScores || []).length / 3),
+        plan: 8,
+        evidence: 3 + Math.ceil((state.strategyScores || []).length / 3),
         analysis: 3,
         conclusion: 1,
         reflection: 3
@@ -1251,7 +1398,8 @@
     function renderPagedStep(stepId, pages) {
       const pageCount = pages.length;
       const requireMeasurement = stepId === "evidence" && !isDeveloperMode() && !hasRequiredCombinationRecords();
-      const pageIndex = requireMeasurement ? 0 : Math.min(Math.max(getStepPageIndex(stepId), 0), pageCount - 1);
+      const lastPage = stepId === "plan" && !studyOrderCorrect() ? 1 : pageCount - 1;
+      const pageIndex = requireMeasurement ? 0 : Math.min(Math.max(getStepPageIndex(stepId), 0), lastPage);
       setStepPageIndex(stepId, pageIndex);
       const page = pages[pageIndex];
       const isFirstExperimentPage = state.currentStep === 0 && pageIndex === 0;
@@ -1261,7 +1409,7 @@
         <div class="step-page-content ${page.className || ""}">${page.content()}</div>
         <div class="question-page-actions ${isFirstExperimentPage ? "is-first" : ""}">
           ${isFirstExperimentPage ? "" : '<button class="btn secondary" type="button" id="stepPrevPage">上一页</button>'}
-          ${isFinalExperimentPage ? "" : `<button class="btn" type="button" id="stepNextPage" ${page.content === renderStrategyMatchTask && !state.fields.strategyMatchConfirmed ? "disabled" : ""}>下一页</button>`}
+          ${isFinalExperimentPage ? "" : `<button class="btn" type="button" id="stepNextPage" ${(page.content === renderStrategyMatchTask && !state.fields.strategyMatchConfirmed) || (stepId === "plan" && pageIndex === 1 && !studyOrderCorrect()) ? "disabled" : ""}>下一页</button>`}
         </div>
       </div>`;
     }
@@ -1269,6 +1417,7 @@
       const currentPage = getStepPageIndex(stepId);
       const target = Math.min(Math.max(targetPage, 0), pageCount - 1);
       if (target === currentPage || stepPageTransitioning) return;
+      if (stepId === "plan" && target > 1 && !studyOrderCorrect()) return;
       preparePagedInputLifecycle();
       const content = main.querySelector(".step-page-content");
       const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -1603,7 +1752,7 @@
 
     function renderEvidenceFlow() {
       return `<div class="flow-grid">
-        <div class="flow-card"><h4>1. 实验操作</h4><div class="phase-card-grid"><div class="phase-card"><h5>第一轮：简单复述 vs 策略1</h5><p>第一阶段使用简单复述，第二阶段使用计划中的策略1。</p><p>两个阶段都依次完成记忆、找不同和测试。</p></div><div class="phase-card"><h5>第二轮：简单复述 vs 策略2</h5><p>第一阶段使用简单复述，第二阶段使用计划中的策略2。</p><p>两个阶段都依次完成记忆、找不同和测试。</p></div></div></div>
+        <div class="flow-card"><h4>1. 实验操作</h4><div class="phase-card-grid"><div class="phase-card"><h5>第一轮：简单复述 vs 策略1</h5><p>第一阶段使用简单复述，第二阶段使用计划中的策略1。</p><p>两个阶段都依次完成记忆、放松和回忆。</p></div><div class="phase-card"><h5>第二轮：简单复述 vs 策略2</h5><p>第一阶段使用简单复述，第二阶段使用计划中的策略2。</p><p>两个阶段都依次完成记忆、放松和回忆。</p></div></div></div>
         <div class="flow-card"><h4>2. 记录数据</h4><p>将实验所得的数据记录在数据记录表中。</p></div>
         <div class="flow-card"><h4>3. 处理分析数据</h4><p>对数据进行处理分析。</p></div>
         <div class="flow-card"><h4>4. 得出结论</h4><p>根据实验处理分析的数据检验假设回答研究问题。</p></div>
@@ -1624,7 +1773,7 @@
       const pages = [1, 2].map((number) => ({
         title: `提出策略 ${number} 假设`,
         className: "hypothesis-page",
-        content: () => `<div class="page-card"><p class="hint">假设应回应研究问题，说明对实验结果的预测，并能够由后续数据支持或反驳。</p><div class="field"><label>研究假设：策略 ${number}</label>${renderExperimentStrategySelect(`strategy${number}`)}</div>${renderPairedField(`策略 ${number} 假设`, renderHypothesisJudgement(number, `hypothesis${number}`, "个人判断"), renderHypothesisJudgement(number, `hypothesis${number}_group`, "小组判断"))}</div>`
+        content: () => `<div class="page-card"><p class="hint">假设应回应研究问题，说明对实验结果的预测，并能够由后续数据支持或反驳。</p><div class="field"><label>研究假设：策略 ${number}</label>${renderExperimentStrategySelect(`strategy${number}`, getQuestionStrategy(number), true, `研究假设策略 ${number}`)}</div>${renderPairedField(`策略 ${number} 假设`, renderHypothesisJudgement(number, `hypothesis${number}`, "个人判断"), renderHypothesisJudgement(number, `hypothesis${number}_group`, "小组判断"))}</div>`
       }));
       return renderPagedStep("hypothesis", pages);
     }
@@ -1638,7 +1787,7 @@
     }
 
     function renderHypothesisJudgement(number, field, label) {
-      const strategy = state.fields[`strategy${number}`];
+      const strategy = getQuestionStrategy(number);
       const value = state.fields[field];
       const judgement = getHypothesisJudgement(value, strategy);
       return `<div class="strategy-question-line">
@@ -1704,6 +1853,12 @@
     function hasQuestionPair(fields) {
       return EXPERIMENT_STRATEGIES.includes(fields.questionStrategy) && EXPERIMENT_STRATEGIES.includes(fields.questionStrategy2) && fields.questionStrategy !== fields.questionStrategy2;
     }
+    function getQuestionStrategy(round, fields = state.fields) {
+      const questionStrategy = round === 1 ? fields.questionStrategy : fields.questionStrategy2;
+      const plannedStrategy = fields[`strategy${round}`];
+      if (EXPERIMENT_STRATEGIES.includes(questionStrategy)) return questionStrategy;
+      return EXPERIMENT_STRATEGIES.includes(plannedStrategy) ? plannedStrategy : defaultState.fields[`strategy${round}`];
+    }
 
     function renderResearchQuestionPage() {
       const strategies = [state.fields.questionStrategy, state.fields.questionStrategy2];
@@ -1714,7 +1869,7 @@
           <h4>研究问题（小组）</h4>
           <p>拖入两种不同的策略，或点击空框后选择策略。</p>
           <div class="strategy-question-line">
-            ${slots[0]}<span>和</span>${slots[1]}
+            <span>相比简单复述，</span>${slots[0]}<span>和</span>${slots[1]}
             <span>可以改善长时记忆吗？</span>
           </div>
           <div class="strategy-choice-grid">${EXPERIMENT_STRATEGIES.map((item) => renderStrategyChoice(item, strategies.includes(item))).join("")}</div>
@@ -1744,12 +1899,16 @@
     function renderPlanStep() {
       const pages = [
         { title: "材料五：主动提取实验设计", content: () => `<article class="page-card plan-reading-page"><p>2006年，心理学家亨利·罗迪格（Henry Roediger）进行了一项实验，研究主动回忆是否能帮助我们更长久地记住信息。</p><p>研究人员准备了40组斯瓦希里语和英语单词对，比如“mashua—boat”。他们把参与者随机分成两组：一组反复学习，另一组主动回忆。首先，两组人都学习一遍全部40组单词，每组显示5秒钟。</p><p>接下来，反复学习组又把全部单词对读了4遍，每遍顺序都被打乱，模拟了"死记硬背"的学习方法。主动回忆组则再读1遍，然后进行3轮回忆测试。测试时，研究人员只给出斯瓦希里语单词，比如“mashua”，让参与者自己想出对应的英语单词“boat”。</p><p>之后，研究人员突然进行了一次测试，让所有人根据斯瓦希里语回忆英语单词。结果，主动回忆组的平均正确率约为80%，反复学习组约为30%。这说明，与反复阅读相比，主动回忆更有利于长时间记住信息。</p><button class="btn secondary" type="button" id="openRetrievalStudy">点击查看主动提取实验示意图</button>${renderRetrievalStudyModal()}</article>` },
+        { title: "还原两组实验步骤", content: renderStudyOrder },
         { title: "材料六：头环说明", content: renderHeadbandPlanPage },
         { title: "策略与记忆材料推荐", content: renderStrategyRecommendationPage },
-        { title: "实验策略与参与者", content: () => `<div class="page-card"><p>请设置两大轮实验。每大轮的两个小轮使用同类型、同难度、同数量的不同题目。</p><div class="strategy-mode-grid"><div class="strategy-mode-card"><h4>第一小轮</h4><p>策略：简单复述。这是“不使用额外策略”的基线条件。</p></div><div class="strategy-mode-card"><h4>第二小轮</h4><p>第一大轮使用策略 1，第二大轮使用策略 2。</p></div></div><div class="compact-form-grid"><div class="field"><label>第一小轮策略</label>${renderStrategySelect("stage1Strategy", "简单复述", true)}</div><div class="field"><label>策略 1</label>${renderExperimentStrategySelect("strategy1")}</div><div class="field"><label>策略 2</label>${renderExperimentStrategySelect("strategy2")}</div><div class="field"><label>参与者编号</label><input type="text" data-field="participantId" value="${escapeHtml(state.fields.participantId || state.studentId)}" placeholder="请输入参与者编号"></div></div></div>` },
+        { title: "实验策略与参与者", content: renderRoundOverview },
         { title: "第一大轮材料与难度", className: "round-plan-page", content: () => `<div class="page-card">${renderRoundPlanCard(1)}</div>` },
         { title: "第二大轮材料与难度", className: "round-plan-page", content: () => `<div class="page-card">${renderRoundPlanCard(2)}</div>` },
-        { title: "实验时间参数", content: () => `<div class="page-card"><div class="compact-form-grid"><div class="field"><label>记忆时间（秒）</label><input type="number" min="10" max="180" data-field="memorySeconds" value="${escapeHtml(state.fields.memorySeconds)}"></div><div class="field"><label>找不同时间（秒）</label><input type="number" min="10" max="180" data-field="puzzleSeconds" value="${escapeHtml(state.fields.puzzleSeconds)}"></div><div class="field"><label>测试时间（秒）</label><input type="number" min="20" max="240" data-field="testSeconds" value="${escapeHtml(state.fields.testSeconds)}"></div></div><div class="reading-card"><h4>正式测量说明</h4><p>搜集证据时将直接使用这里设置的策略、材料、难度和时间，不再提供第二套参数控件。</p></div></div>` }
+        { title: "实验时间参数", content: () => `<div class="page-card"><div class="compact-form-grid">
+          <label class="field">记忆时间（秒，至少 60 秒）<input type="number" min="60" max="180" data-field="memorySeconds" value="${state.fields.memorySeconds}"></label>
+          <label class="field">放松时间（秒，至少 30 秒）<input type="number" min="30" max="180" data-field="relaxSeconds" value="${state.fields.relaxSeconds}"></label></div>
+          <div class="reading-card"><h4>正式测量说明</h4><p>搜集证据时将直接使用这里设置的策略、材料、难度和时间。回忆不限时，填写完毕后点击提交。</p></div></div>` }
       ];
       return renderPagedStep("plan", pages);
     }
@@ -1772,7 +1931,95 @@
     function renderMaterialTypeSelect(field, strategy) {
       const recommended = RECOMMENDED_MATERIALS[strategy] || [];
       const types = [...recommended, ...["word", "poem", "idiom"].filter((type) => !recommended.includes(type))];
-      return `<select data-field="${field}">${types.map((type) => `<option value="${type}" ${state.fields[field] === type ? "selected" : ""}>${MATERIAL_TYPE_LABELS[type]}</option>`).join("")}</select>`;
+      return `<select data-field="${field}" aria-label="材料类型">${types.map((type) => `<option value="${type}" ${state.fields[field] === type ? "selected" : ""}>${MATERIAL_TYPE_LABELS[type]}</option>`).join("")}</select>`;
+    }
+    function studyOrderCorrect() {
+      const slots = state.fields.studyOrder;
+      return new Set(slots).size === STUDY_BLOCKS.length && STUDY_SEQUENCE.every((label, index) => STUDY_BLOCKS[slots[index]] === label);
+    }
+    function renderStudyOrder() {
+      return `<section class="page-card study-order"><p>把六个步骤拖入两组对应的位置，按实验顺序排列。也可以先点步骤，再点放置框。</p>
+        <div class="study-columns">${["简单复述组", "主动回忆组"].map((group, column) => `<section class="reading-card" aria-label="${group}"><h4>${group}</h4>
+          ${[0, 1, 2].map((index) => `<button type="button" class="strategy-choice" data-study-slot="${3 * column + index}"></button>`).join("")}</section>`).join("")}</div>
+        <h4>待放置步骤</h4><div class="strategy-choice-grid">${STUDY_BLOCKS.map((label,id) => `<button class="strategy-choice" type="button" draggable="true" data-block="${id}">${label}</button>`).join("")}</div>
+        <p role="status"></p></section>`;
+    }
+    function bindStudyOrder() {
+      const board = main.querySelector(".study-order");
+      const slots = state.fields.studyOrder;
+      const targets = [...board.querySelectorAll("[data-study-slot]")];
+      const bank = [...board.querySelectorAll("[data-block]")];
+      let selected = null;
+      let dragged = null;
+      function paint() {
+        targets.forEach((button, index) => {
+          const block = slots[index];
+          button.textContent = `${index % 3 + 1}. ${STUDY_BLOCKS[block] || "放置步骤"}`;
+          button.draggable = block !== null;
+          button.setAttribute("aria-pressed", selected !== null && block === selected);
+        });
+        bank.forEach((button, block) => {
+          button.hidden = slots.includes(block);
+          button.setAttribute("aria-pressed", selected === block);
+        });
+        const correct = studyOrderCorrect();
+        document.getElementById("stepNextPage").disabled = !correct;
+        board.querySelector('[role="status"]').textContent = correct ? "两组顺序正确，可以继续。" :
+          slots.every(id => id != null) ? "请再检查两组的步骤顺序，可交换已放置的步骤。" : "";
+      }
+      function place(index, block) {
+        const previous = slots.indexOf(block);
+        if (previous >= 0) slots[previous] = slots[index];
+        slots[index] = block;
+        selected = null;
+        saveState();
+        paint();
+      }
+      [...targets, ...bank].forEach((button) => {
+        const index = targets.indexOf(button);
+        const block = () => index < 0 ? Number(button.dataset.block) : slots[index];
+        button.addEventListener("click", () => {
+          if (index >= 0 && selected !== null) {
+            place(index, selected);
+          } else {
+            selected = block() === selected ? null : block();
+            paint();
+          }
+        });
+        button.addEventListener("dragstart", (event) => {
+          dragged = block();
+          event.dataTransfer.setData("text/plain", String(dragged));
+          event.dataTransfer.effectAllowed = "move";
+        });
+        button.addEventListener("dragend", () => {
+          dragged = null;
+          targets.forEach((target) => target.removeAttribute("data-over"));
+        });
+        if (index < 0) return;
+        button.addEventListener("dragover", (event) => {
+          if (dragged === null) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "move";
+          button.dataset.over = "";
+        });
+        button.addEventListener("dragleave", () => button.removeAttribute("data-over"));
+        button.addEventListener("drop", (event) => {
+          if (dragged === null) return;
+          event.preventDefault();
+          button.removeAttribute("data-over");
+          place(index, dragged);
+          dragged = null;
+        });
+      });
+      paint();
+    }
+    function renderRoundOverview() {
+      const rounds = [1, 2].map(round => `<section class="reading-card"><h4>${getRoundLabel(round)}</h4><div class="round-stages">
+        ${[1, 2].map(stage => `<div><strong>${getStageLabel(stage)}${stage === 2 ? (round === 1 ? " · 策略 A" : " · 策略 B") : ""}</strong>
+          <ol><li>${stage === 1 ? "简单复述" : renderExperimentStrategySelect(`strategy${round}`, state.fields[`strategy${round}`], false, round === 1 ? "策略 A" : "策略 B")}</li><li>放松</li><li>回忆</li></ol></div>`).join("")}
+        </div></section>`).join("");
+      return `<div class="page-card"><p>每大轮的两个小轮使用同类型、同难度、同数量的不同题目。</p>
+        <div class="strategy-mode-grid">${rounds}</div><label class="field">参与者编号<input data-field="participantId" value="${escapeHtml(state.fields.participantId || state.studentId)}"></label></div>`;
     }
     function renderRoundPlanCard(round) {
       const prefix = `round${round}`;
@@ -1821,24 +2068,39 @@
       }).join("")}</div>`;
     }
     function renderEvidenceStep() {
-      const attempts = Array.isArray(state.attemptHistory) ? state.attemptHistory : [];
       const pages = [
         { title: "策略记忆网页实验", className: "evidence-page", content: renderEvidenceStartPage },
-        { title: "测量结果", className: "evidence-results-page", content: () => attempts.length
-          ? `<div class="run-results-grid">${attempts.slice(0, 4).map(renderStrategyRunResultCard).join("")}</div>`
-          : '<div class="empty-state">完成测量后，这里会显示结果。</div>' },
+        { title: "测量结果", className: "evidence-results-page", content: renderEvidenceRoundResults },
         { title: "长时记忆策略评分", className: "score-input-page", content: () => `<div class="page-card">${renderStrategyScoreTable()}</div>` }
       ];
-      for (let index = 4; index < attempts.length; index += 4) {
-        const records = attempts.slice(index, index + 4);
-        pages.push({ title: `测量结果 ${Math.floor(index / 4) + 1}/${Math.ceil(attempts.length / 4)}`, className: "evidence-results-page", content: () => `<div class="run-results-grid">${records.map((record, offset) => renderStrategyRunResultCard(record, index + offset)).join("")}</div>` });
-      }
       const scoreRecords = state.strategyScores || [];
       for (let index = 0; index < scoreRecords.length; index += 3) {
         const records = scoreRecords.slice(index, index + 3);
         pages.push({ title: `评分历史 ${Math.floor(index / 3) + 1}/${Math.ceil(scoreRecords.length / 3)}`, content: () => `<div class="page-card score-history-grid">${records.map(renderScoreHistoryCard).join("")}</div>` });
       }
       return renderPagedStep("evidence", pages);
+    }
+    function renderEvidenceRoundResults() {
+      const completed = getCompletedRounds();
+      return `<div class="run-results-grid">${[1, 2].map((round) => {
+        const title = getRoundLabel(round);
+        const pair = completed.find((result) => result.round === round);
+        if (!pair) return `<article class="run-result-card"><h4>${title}</h4><p class="hint">完成本大轮的两次测量后显示结果。</p></article>`;
+        const { baseline, strategy } = pair;
+        const material = MATERIAL_TYPE_LABELS[baseline.materialType] || baseline.materialTypeLabel || baseline.materialType;
+        const difficulty = baseline.difficultySummary || formatDifficultyCounts(baseline.difficultyCounts);
+        const rows = [baseline, strategy].map((record) => `<tr><th scope="row">${escapeHtml(record.strategy)}</th>
+          <td>${Number(record.correctCount)} / ${Number(record.itemCount)}</td>
+          <td>${Number((Number(record.correctCount) / Number(record.itemCount) * 100).toFixed(1))}%</td></tr>`).join("");
+        return `<article class="run-result-card"><h4>${title}</h4>
+          <div class="run-result-meta"><span>参与者：${escapeHtml(baseline.participantId || baseline.studentId || state.studentId)}</span>
+          <span>材料：${escapeHtml(material)}</span><span>难度：${escapeHtml(difficulty)}</span>
+          <span>记录时间：${escapeHtml(BrainPlatform.time.formatBeijing(strategy.createdAt) || "—")}</span></div>
+          <table><thead><tr><th>策略</th><th>正确个数</th><th>正确率</th></tr></thead><tbody>${rows}</tbody></table>
+          <details class="round-recall-details"><summary>查看本大轮作答明细</summary>
+            ${[baseline, strategy].map(renderStrategyRecallDetails).join("")}
+          </details></article>`;
+      }).join("")}</div>`;
     }
     function getNextEvidenceAssignment() {
       const completed = getCompletedRounds();
@@ -1859,7 +2121,7 @@
             <div><span>第一小轮</span><strong>简单复述</strong></div>
             <div><span>第二小轮</span><strong>${escapeHtml(strategy)}</strong></div>
             <div><span>材料与难度</span><strong>${materialPlan.materialTypeLabel} · ${formatDifficultyCounts(materialPlan.difficultyCounts)}</strong></div>
-            <div><span>每小轮用时</span><strong>记忆 ${escapeHtml(state.fields.memorySeconds)}s · 找不同 ${escapeHtml(state.fields.puzzleSeconds)}s · 测试 ${escapeHtml(state.fields.testSeconds)}s</strong></div>
+            <div><span>每小轮用时</span><strong>记忆 ${escapeHtml(state.fields.memorySeconds)}s · 放松 ${escapeHtml(state.fields.relaxSeconds)}s · 回忆不限时</strong></div>
           </div>
           ${renderCombinationProgress(completed)}
         </div>
@@ -1870,51 +2132,91 @@
           </div>
           <button class="btn" type="button" id="startRunBtn">${completed.length === 2 ? "重新测量" : "开始"}${roundLabel}</button>
         </aside>
-        <div class="strategy-game" hidden><div class="stage"><div class="stage-meta"><span id="phaseStatus">准备开始</span><span id="conditionStatus">简单复述</span></div><div id="taskCard" class="task-card"><h3>长时记忆策略</h3><p>准备开始实验</p></div><div id="answerBox" class="answer-box"><label>请在每个格子中填写一个回忆内容</label><div id="recallGrid" class="recall-grid"></div><button class="btn" type="button" id="submitRecallBtn" style="width:100%;margin-top:12px;">提交本小轮结果</button></div><div class="timer"><div id="timerFill" class="timer-fill"></div></div><div class="stat-grid"><div class="mini-stat"><span>阶段</span><b id="phaseStat">--</b></div><div class="mini-stat"><span>剩余时间</span><b id="timeStat">--</b></div></div></div></div><div id="focusPrep" class="focus-prep" role="dialog" aria-modal="true"><div class="focus-prep-card"><h3>准备开始策略记忆实验</h3><p>页面将切换到低干扰模式，并尝试进入浏览器全屏。记忆、找不同、测试阶段会按设定时间推进。</p><p>两小轮之间休息 ${BETWEEN_STAGES_SECONDS} 秒，第二小轮提交后一起保存成绩。</p><button class="btn" type="button" id="confirmStartRunBtn">进入实验</button><button class="btn secondary" type="button" id="cancelStartRunBtn">取消</button></div></div></div>`;
+        <div class="strategy-game" hidden><div class="stage"><div class="stage-meta"><span id="phaseStatus">准备开始</span><span id="conditionStatus">简单复述</span></div><div id="taskCard" class="task-card"><h3>长时记忆策略</h3><p>准备开始实验</p></div>
+          <div id="answerBox" class="answer-box">
+            <label for="recallInput">回忆内容</label>
+            <p id="recallInstructions"></p>
+            <textarea id="recallInput" aria-describedby="recallInstructions" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+            <button class="btn" type="button" id="submitRecallBtn" style="width:100%;margin-top:12px;">提交本小轮结果</button>
+          </div>
+          <div class="timer"><div id="timerFill" class="timer-fill"></div></div><div class="stat-grid"><div class="mini-stat"><span>阶段</span><b id="phaseStat">--</b></div><div class="mini-stat"><span>剩余时间</span><b id="timeStat">--</b></div></div></div></div><div id="focusPrep" class="focus-prep" role="dialog" aria-modal="true"><div class="focus-prep-card"><h3>准备开始策略记忆实验</h3><p>页面将切换到低干扰模式，并尝试进入浏览器全屏。记忆、放松阶段按设定时间推进，回忆不限时，由你提交。</p><p>两小轮之间休息 ${BETWEEN_STAGES_SECONDS} 秒，第二小轮提交后一起保存成绩。</p><button class="btn" type="button" id="confirmStartRunBtn">进入实验</button><button class="btn secondary" type="button" id="cancelStartRunBtn">取消</button></div></div></div>`;
     }
-    function renderStrategyRunResultCard(record, index) {
+    function renderStrategyRecallDetails(record) {
       const items = getRecordMaterialDetails(record);
-      const responses = String(record.recall || "").split("；").map((item) => item.trim());
+      const freeRecall = record.orderRequired === false;
+      const matches = freeRecall ? scoreRecall(record.recall, items) : null;
+      const responses = freeRecall ? [] : String(record.recall || "").split("；").map((item) => item.trim());
       const legacyResponses = responses.filter(Boolean);
       const usedResponses = new Set();
       const rows = items.map((item, itemIndex) => {
-        const responseIndex = record.orderRequired
-          ? itemIndex
-          : legacyResponses.findIndex((response, candidateIndex) => !usedResponses.has(candidateIndex) && normalizeRecallValue(response, item.type) === normalizeRecallValue(item.answer, item.type));
-        const response = record.orderRequired ? responses[itemIndex] : (responseIndex >= 0 ? legacyResponses[responseIndex] : legacyResponses[itemIndex]);
-        const correct = responseIndex >= 0 && normalizeRecallValue(response, item.type) === normalizeRecallValue(item.answer, item.type);
-        if (correct && !record.orderRequired) usedResponses.add(responseIndex);
-        return `<div class="trial-result-row ${correct ? "is-correct" : "is-wrong"}"><span>${itemIndex + 1}</span><span title="正确答案">${escapeHtml(item.display || item.answer)}</span><span title="参与者作答">${escapeHtml(response || "未作答")}</span><strong>${correct ? "正确" : "错误"}</strong></div>`;
+        let response = matches?.get(itemIndex);
+        let correct = matches?.has(itemIndex);
+        if (!freeRecall) {
+          const answer = normalizeRecallValue(item.answer, item.type);
+          if (record.orderRequired) {
+            response = responses[itemIndex];
+            correct = normalizeRecallValue(response, item.type) === answer;
+          } else {
+            const responseIndex = legacyResponses.findIndex((value, candidateIndex) => !usedResponses.has(candidateIndex) && normalizeRecallValue(value, item.type) === answer);
+            correct = responseIndex >= 0;
+            response = legacyResponses[correct ? responseIndex : itemIndex];
+            if (correct) usedResponses.add(responseIndex);
+          }
+        }
+        return `<div class="trial-result-row ${correct ? "is-correct" : "is-wrong"}"><span>${itemIndex + 1}</span><span title="正确答案">${escapeHtml(item.display || item.answer)}</span><span title="参与者作答">${escapeHtml(response || (freeRecall ? "未匹配到正确答案" : "未作答"))}</span><strong>${correct ? "正确" : "错误"}</strong></div>`;
       }).join("");
-      const valid = items.length > 0 && Number(record.itemCount || items.length) > 0;
-      return `<article class="run-result-card"><h4>第 ${index + 1} 次测量</h4><div class="run-result-meta"><span>参与者：${escapeHtml(record.studentId || state.fields.participantId || state.studentId)}</span><span>${escapeHtml(record.roundLabel || getRoundLabel(record.round))} · ${escapeHtml(record.stageLabel || getStageLabel(record.stage))}</span><span>策略：${escapeHtml(record.strategy)}</span><span>材料：${escapeHtml(record.materialTypeLabel || MATERIAL_TYPE_LABELS[record.materialType] || record.materialType)}</span><span>难度：${escapeHtml(record.difficultySummary || formatDifficultyCounts(record.difficultyCounts))}</span><span>结果：${Number(record.correctCount) || 0}/${Number(record.itemCount) || items.length}，${Number(record.accuracy) || 0}%</span><span>有效测量：${valid ? "是" : "否"}</span><span>记录时间：${escapeHtml(BrainPlatform.time.formatBeijing(record.createdAt) || "--")}</span></div><div class="trial-result-list">${rows || '<div class="tip-box">本轮历史记录缺少题目明细，无法逐题还原。</div>'}</div>${valid ? "" : '<p class="hint">本轮没有可评分题目，无法精确测得结果。</p>'}</article>`;
+      const submission = freeRecall ? `<div class="recall-submission"><strong>提交内容</strong><p>${escapeHtml(record.recall || "未作答")}</p></div>` : "";
+      return `<section><h5>${escapeHtml(record.strategy)}</h5>${submission}
+        <div class="trial-result-list">${rows || '<p class="hint">这次测量缺少题目明细。</p>'}</div></section>`;
     }
-    function getPersonalStrategyResult(summary) {
-      const result = getPersonalStrategyMetrics(summary);
-      return result ? `平均正确数 ${result.avgCorrect}，平均回忆率 ${result.avgAccuracy}%` : "";
+    const TEAM_ROUND_METRICS = [
+      { key: "correctDifference", suffix: "CorrectDifference", heading: "正确个数差值（题）", step: 1 },
+      { key: "accuracyDifference", suffix: "AccuracyDifference", heading: "正确率差值（百分点）", step: 0.1 }
+    ];
+    function getTeamResultRows() {
+      const completed = getCompletedRounds();
+      return Array.from({ length: getTeamSize() }, (_, member) => {
+        const label = member ? `组员${member}` : "本人";
+        const idField = member ? `teammate${member}Id` : "participantId";
+        const id = state.fields[idField] || (member ? "" : state.studentId);
+        const differences = [1, 2].flatMap((round) => {
+          const pair = completed.find((result) => result.round === round);
+          return TEAM_ROUND_METRICS.map(({ key, suffix, heading, step }) => {
+            const field = member ? `teammate${member}Round${round}${suffix}` : "";
+            const value = field ? state.fields[field] : pair?.[key];
+            return { field, value: value ?? "", label: `${getRoundLabel(round)}${heading}`, step };
+          });
+        });
+        return { label, idField, id, differences };
+      });
     }
-    function getPersonalStrategyMetrics(summary) {
-      const items = summary || summarizeRecords();
-      if (!items.length) return null;
-      return {
-        avgCorrect: Number((items.reduce((sum, item) => sum + Number(item.avgCorrect || 0), 0) / items.length).toFixed(1)),
-        avgAccuracy: Math.round(items.reduce((sum, item) => sum + Number(item.avgAccuracy || 0), 0) / items.length)
-      };
-    }
-    function renderResultNumberInput(field, placeholder = "数字") {
-      return `<input class="result-number-input" type="number" min="0" step="0.1" data-field="${field}" value="${escapeHtml(state.fields[field])}" placeholder="${placeholder}">`;
-    }
-    function renderAccuracyInput(field, disabled = false, value = state.fields[field]) {
-      return `<div class="percent-input"><input class="result-number-input" type="number" min="0" max="100" step="0.1" ${field ? `data-field="${field}"` : ""} value="${escapeHtml(value ?? "")}" placeholder="数字" ${disabled ? "disabled" : ""}><span class="unit-mark">%</span></div>`;
-    }
-    function renderTeamResultTable(summary) {
-      const personal = getPersonalStrategyMetrics(summary) || { avgCorrect: "", avgAccuracy: "" };
-      return `<div class="panel team-result-card"><div class="panel-head"><h3>小组结果记录</h3><p>仅用于留痕和对比，不参与统计计算。</p></div><div class="panel-body"><div class="actions"><button class="btn secondary" type="button" data-team-adjust="-1" aria-label="减少一名组员" ${getTeamSize() === 2 ? "disabled" : ""}>−</button><span>小组人数：${getTeamSize()} 人</span><button class="btn secondary" type="button" data-team-adjust="1" aria-label="增加一名组员" ${getTeamSize() === 6 ? "disabled" : ""}>＋</button></div><table><thead><tr><th>成员</th><th class="member-id-col">组员编号</th><th>平均正确数</th><th>平均回忆率</th></tr></thead><tbody><tr><td>本人</td><td><input class="member-id-input" type="text" data-field="participantId" value="${escapeHtml(state.fields.participantId || state.studentId)}" placeholder="本人编号"></td><td><input class="result-number-input" type="number" value="${escapeHtml(personal.avgCorrect)}" placeholder="自动带入" disabled></td><td>${renderAccuracyInput("", true, personal.avgAccuracy)}</td></tr>${Array.from({length:getTeamSize() - 1}, (_, index) => { const number = index + 1; return `<tr><td>组员${number}</td><td><input class="member-id-input" type="text" data-field="teammate${number}Id" value="${escapeHtml(state.fields[`teammate${number}Id`] || "")}" placeholder="请输入编号"></td><td>${renderResultNumberInput(`teammate${number}AvgCorrect`)}</td><td>${renderAccuracyInput(`teammate${number}AvgAccuracy`)}</td></tr>`; }).join("")}</tbody></table></div></div>`;
+    function renderTeamResultTable() {
+      const metricHeaders = TEAM_ROUND_METRICS.map(({ heading }) => `<th scope="col">${heading}</th>`).join("");
+      const rows = getTeamResultRows().map(({ label, idField, id, differences }) => `<tr><th scope="row">${label}</th>
+        <td><input class="member-id-input" type="text" data-field="${idField}" value="${escapeHtml(id)}" aria-label="${label}编号" placeholder="请输入编号"></td>
+        ${differences.map(({ field, value, label: metricLabel, step }) => `<td>${field
+          ? `<input class="result-number-input" type="number" step="${step}" data-field="${field}" value="${escapeHtml(value)}" aria-label="${label}的${metricLabel}">`
+          : `<strong>${value === "" ? "—" : BrainStrategyResults.signed(value)}</strong>`}</td>`).join("")}</tr>`).join("");
+      return `<div class="panel team-result-card">
+        <div class="panel-head"><h3>小组结果记录</h3><p>请填写组员各大轮的差值，按「所选策略 − 简单复述」计算。</p></div>
+        <div class="panel-body">
+          <div class="actions">
+            <button class="btn secondary" type="button" data-team-adjust="-1" aria-label="减少一名组员" ${getTeamSize() === 2 ? "disabled" : ""}>−</button>
+            <span>小组人数：${getTeamSize()} 人</span>
+            <button class="btn secondary" type="button" data-team-adjust="1" aria-label="增加一名组员" ${getTeamSize() === 6 ? "disabled" : ""}>＋</button>
+          </div>
+          <table><colgroup span="2"></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup><thead>
+            <tr><th rowspan="2" scope="col">成员</th><th rowspan="2" scope="col" class="member-id-col">组员编号</th>
+              <th colspan="2" scope="colgroup">第一大轮</th><th colspan="2" scope="colgroup">第二大轮</th></tr>
+            <tr>${metricHeaders}${metricHeaders}</tr>
+          </thead><tbody>${rows}</tbody></table>
+        </div></div>`;
     }
     function getTeamSize() { return Math.min(6, Math.max(2, Number(state.fields.teamSize) || 2)); }
-    function getTeamResultSheet(summary) {
-      const personal = getPersonalStrategyMetrics(summary) || { avgCorrect: "", avgAccuracy: "" };
-      return ["小组记录", [["成员","编号","平均正确数","平均回忆率"], ["本人", state.fields.participantId || state.studentId, personal.avgCorrect, personal.avgAccuracy], ...Array.from({length:getTeamSize() - 1}, (_, index) => { const number = index + 1; return [`组员${number}`, state.fields[`teammate${number}Id`] || "", state.fields[`teammate${number}AvgCorrect`] || "", state.fields[`teammate${number}AvgAccuracy`] || ""]; })]];
+    function getTeamResultSheet() {
+      const rows = getTeamResultRows().map(({ label, id, differences }) => [label, id, ...differences.map(({ value }) => value)]);
+      const headers = [1, 2].flatMap((round) => TEAM_ROUND_METRICS.map(({ heading }) => `${getRoundLabel(round)}${heading}`));
+      return ["小组记录", [["成员", "编号", ...headers], ...rows]];
     }
     function getSystemInfoSheet(recordCount) {
       return ["系统信息", [["项目","内容"],["实验版本","science-inquiry-static-v1"],["localStorage key",STORAGE_KEY],["保存时间",BrainPlatform.time.formatBeijing(state.savedAt)],["导出时间",BrainPlatform.time.formatBeijing(new Date())],["当前步骤",`${state.currentStep + 1}/${steps.length}`],["过程性实验记录数",recordCount],["AI聊天记录","不包含，AI 对话请在 AI 助手窗口单独导出"]]];
@@ -1930,23 +2232,27 @@
     }
     function renderAnalysisStep() {
       const pages = [
-        { title: "大轮与小轮汇总", className: "analysis-summary-page", content: renderAnalysisSummaryPage },
+        { title: "大轮差值汇总", className: "analysis-summary-page", content: renderAnalysisSummaryPage },
         { title: "头环观察", className: "paged-thinking", content: () => `<div class="page-card">${renderPairedField("头环观察", `<textarea data-field="headband" placeholder="请记录使用不同记忆策略时头环颜色和前额叶活动的变化。">${escapeHtml(state.fields.headband)}</textarea><button id="skipHeadbandBtn" class="btn secondary" type="button" aria-pressed="${!!state.fields.headbandSkipped}">没用头环</button>`, '<div class="reading-card"><h4>观察提示</h4><p>结合不同策略的回忆率，比较前额叶区域的颜色与活跃程度，并记录数据是否支持研究假设。</p></div>')}</div>` }
       ];
-      pages.push({ title: "小组结果记录", className: "team-result-page", content: () => `<div class="page-card">${renderTeamResultTable(summarizeRecords())}</div>` });
+      pages.push({ title: "小组结果记录", className: "team-result-page", content: () => `<div class="page-card">${renderTeamResultTable()}</div>` });
       return renderPagedStep("analysis", pages);
     }
     function renderAnalysisSummaryPage() {
-      const summary = summarizeRecords();
       const completed = getCompletedRounds();
-      const rows = summary.map((item) => {
-        const pair = item.stage === 2 && completed.find((result) => result.round === item.round);
-        return `<tr><td>${escapeHtml(item.roundLabel)}</td><td>${escapeHtml(item.stageLabel)}</td><td>${escapeHtml(item.strategy)}</td><td>${item.count}</td><td>${item.avgCorrect}</td><td>${item.avgAccuracy}%</td><td>${item.avgRt ? item.avgRt + "ms" : "--"}</td>
-          <td><strong>${pair ? BrainStrategyResults.signed(pair.correctDifference) : "—"}</strong></td>
-          <td><strong>${pair ? BrainStrategyResults.signed(pair.accuracyDifference) : "—"}</strong></td></tr>`;
+      const rows = [1, 2].map((round) => {
+        const pair = completed.find((result) => result.round === round);
+        const heading = `<th scope="row">${getRoundLabel(round)}</th>`;
+        if (!pair) return `<tr>${heading}<td colspan="3">待完成测量</td></tr>`;
+        return `<tr>${heading}<td>${escapeHtml(pair.strategy.strategy)}</td>
+          <td><strong>${BrainStrategyResults.signed(pair.correctDifference)}</strong></td>
+          <td><strong>${BrainStrategyResults.signed(pair.accuracyDifference)}</strong></td></tr>`;
       }).join("");
-      const chart = summary.length ? summary.map((item)=>`<div class="bar-row"><div>${escapeHtml(item.displayLabel)}</div><div class="bar-track"><div class="bar-fill" style="width:${item.avgAccuracy}%"></div></div><div>${item.avgAccuracy}%</div></div>`).join("") : `<div class="empty-state">完成实验后会自动生成策略对比图。</div>`;
-      return `<div class="analysis-layout"><div class="panel"><div class="panel-body">${summary.length ? `<table><thead><tr><th>轮次</th><th>阶段</th><th>策略</th><th>次数</th><th>平均正确数</th><th>平均回忆率</th><th>平均反应时</th><th>正确数差（题）</th><th>回忆率差（百分点）</th></tr></thead><tbody>${rows}</tbody></table><p>差值按同一大轮内的「所选策略 − 简单复述」计算。正数表示提高，负数表示降低。</p>` : `<div class="empty-state">还没有实验数据。请先完成两大轮测量。</div>`}<div class="chart">${chart}</div></div></div></div>`;
+      return `<div class="analysis-layout"><div class="panel"><div class="panel-body">
+        <table><thead><tr><th>轮次</th><th>所选策略</th><th>正确个数差值（题）</th><th>正确率差值（百分点）</th></tr></thead>
+          <tbody>${rows}</tbody></table>
+        <p>差值按同一大轮内的「所选策略 − 简单复述」计算。正数表示提高，负数表示降低。</p>
+      </div></div></div>`;
     }
     function renderScoreHistoryCard(record) {
       return `<article class="score-record-card"><h4>${escapeHtml(record.strategyName)}</h4><p>答案准确性 ${record.scoreAccuracy}；策略利用率 ${record.scoreUse}；记忆信心度 ${record.scoreConfidence}</p><p><strong>总分：${getAdjustedScoreTotal(record)} / 15</strong></p><p>${escapeHtml(BrainPlatform.time.formatBeijing(record.createdAt))}</p><button class="btn danger" type="button" data-delete-score="${record.id}">删除</button></article>`;
@@ -1961,7 +2267,7 @@
       const visibleRecords = selectedId ? records.filter((record)=>record.id === selectedId) : records;
       return `<div class="score-layout">
         <div>
-          <div class="field"><label>策略名称</label>${renderStrategySelect("scoreStrategyName", state.fields.scoreStrategyName || state.fields.strategy1 || MEMORY_STRATEGIES[0])}</div>
+          <div class="field"><label>策略名称</label>${renderStrategySelect("scoreStrategyName")}</div>
           <div class="score-table-wrap"><table class="score-table"><colgroup><col class="score-dimension-col"><col><col class="score-value-col"></colgroup><thead><tr><th>评分维度</th><th>水平</th><th>得分</th></tr></thead><tbody>
             ${renderScoreRow("答案准确性", "scoreAccuracy", ["5分：全部答案完全准确，无任何错误", "4分：1-2处非关键性错误（如拼写或标点轻微偏差）", "3分：3-4处错误，但关键内容保留（如古诗半句正确）", "2分：仅能回忆零碎片段（如单词首字母）", "1分：答案完全错误或空白"])}
             ${renderScoreRow("策略利用率", "scoreUse", ["5分：能高效运用记忆策略，准确回忆内容", "4分：策略使用恰当但略显常规", "3分：能通过策略回忆主要信息，但应用不够系统", "2分：回忆内容片段化，策略与信息关联性较弱", "1分：未能使用策略，与未使用策略相比差异较小"])}
@@ -1980,7 +2286,8 @@
       return `<tr><td>${label}</td><td>${levels.map((item)=>`<p>${item}</p>`).join("")}</td><td><select data-field="${field}">${[1,2,3,4,5].map((n)=>`<option value="${n}" ${Number(state.fields[field])===n ? "selected" : ""}>${n} 分</option>`).join("")}</select></td></tr>`;
     }
     function addStrategyScoreRecord() {
-      const strategyName = (state.fields.scoreStrategyName || state.fields.strategy1 || "未命名策略").trim();
+      const strategyName = state.fields.scoreStrategyName;
+      if (!MEMORY_STRATEGIES.includes(strategyName)) return alert("请先选择记忆策略。");
       const record = {
         id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
         strategyName,
@@ -1992,6 +2299,7 @@
       };
       Object.assign(record, getStudentIdentityFields());
       state.strategyScores.push(record);
+      state.fields.scoreStrategyName = "";
       saveState();
       renderApp();
     }
@@ -2002,16 +2310,18 @@
       renderApp();
     }
     function renderDifficultyControl(field, label) {
-      const value = Number(state.fields[field]) || 0;
+      const value = getDifficultyCount(field);
       return `<div class="difficulty-row">
         <b>${label}</b>
-        <input type="range" min="0" max="8" step="1" data-field="${field}" value="${value}">
+        <input type="range" min="0" max="${MAX_MATERIALS_PER_DIFFICULTY}" step="1" data-field="${field}" value="${value}">
         <span class="difficulty-value">${value} 道</span>
       </div>`;
     }
     function getPlannedItemCount(round) {
-      const prefix = `round${Number(round) === 2 ? 2 : 1}`;
-      return (Number(state.fields[`${prefix}LowCount`]) || 0) + (Number(state.fields[`${prefix}MidCount`]) || 0) + (Number(state.fields[`${prefix}HighCount`]) || 0);
+      return Object.values(getRoundMaterialPlan(round).difficultyCounts).reduce((total, count) => total + count, 0);
+    }
+    function getDifficultyCount(field) {
+      return Math.trunc(clamp(state.fields[field], 0, MAX_MATERIALS_PER_DIFFICULTY, 0));
     }
     function renderConclusionStep() {
       return renderPagedStep("conclusion", [{ title: "得出结论", className: "paged-thinking", content: () => `<div class="page-card"><div class="reading-card"><h4>结论提示</h4><p>结论应结合两个阶段的回忆率、策略评分和头环观察，说明哪种策略更有效。</p></div>${renderPairedField("结论", `<textarea data-field="conclusion" placeholder="通过实验，我发现改善长时记忆可以通过哪些策略？">${escapeHtml(state.fields.conclusion)}</textarea>`, renderGroupTextarea("conclusion_group"))}</div>` }]);
@@ -2025,20 +2335,30 @@
       return renderPagedStep("reflection", prompts.map(([title, field, groupField, placeholder]) => ({ title, className: "paged-thinking", content: () => `<div class="page-card">${renderPairedField("", `<textarea data-field="${field}" placeholder="${placeholder}">${escapeHtml(state.fields[field])}</textarea>`, renderGroupTextarea(groupField))}</div>` })));
     }
     function bindInputs() {
-      main.querySelectorAll("[data-field]").forEach((element)=>{ const field = element.dataset.field; element.addEventListener("change",()=>updateField(element, field)); element.addEventListener("input",()=>updateField(element, field)); });
+      main.querySelectorAll("[data-field]").forEach((element) => {
+        const field = element.dataset.field;
+        element.addEventListener("input", () => updateField(element, field));
+        element.addEventListener("change", () => {
+          updateField(element, field);
+          if (field === "memorySeconds" || field === "relaxSeconds") element.value = state.fields[field];
+        });
+      });
     }
     function updateField(element, field) {
+      if (field === "memorySeconds" || field === "relaxSeconds") {
+        const min = Number(element.min);
+        state.fields[field] = clamp(element.value, min, Number(element.max), min);
+        saveState();
+        return;
+      }
       const numericScoreFields = ["scoreAccuracy", "scoreUse", "scoreConfidence"];
       const stepId = steps[state.currentStep]?.id;
-      if (stepId === "hypothesis" && ["strategy1", "strategy2"].includes(field)) {
-        const number = field.slice(-1);
-        for (const key of [`hypothesis${number}`, `hypothesis${number}_group`]) {
-          const judgement = getHypothesisJudgement(state.fields[key], state.fields[field]);
-          if (judgement) state.fields[key] = hypothesisSentence(element.value, judgement);
-        }
-        main.querySelectorAll("[data-hypothesis-strategy]").forEach((node) => { node.textContent = element.value; });
+      if (["strategy1", "strategy2"].includes(field) && EXPERIMENT_STRATEGIES.includes(element.value) && state.fields[field] !== element.value) {
+        state.fields[`round${field.slice(-1)}MaterialType`] = RECOMMENDED_MATERIALS[element.value][0];
       }
-      state.fields[field] = element.type === "number" || element.type === "range" || numericScoreFields.includes(field) ? Number(element.value) : element.value;
+      const blankTeamDifference = element.value === "" && /^teammate\d+Round[12](Correct|Accuracy)Difference$/.test(field);
+      const numericField = element.type === "number" || element.type === "range" || numericScoreFields.includes(field);
+      state.fields[field] = numericField && !blankTeamDifference ? Number(element.value) : element.value;
       if (field === "stage1Strategy") state.fields.stage1Strategy = "简单复述";
       if (field === "headband") {
         state.fields.headbandSkipped = false;
@@ -2046,13 +2366,13 @@
       }
       saveState();
       if (/^round[12](Low|Mid|High)Count$/.test(field) && stepId === "plan") renderApp();
-      if (["strategy1", "strategy2"].includes(field) && stepId === "plan") renderApp();
       if ((["scoreAccuracy", "scoreUse", "scoreConfidence"].includes(field) || field === "scoreRecordViewId") && stepId === "evidence") renderApp();
     }
     function bindStepEvents(stepId) {
       bindSurveyInputs();
       bindKnowledgeQuizInputs();
       bindPagedStepEvents(stepId);
+      if (main.querySelector(".study-order")) bindStudyOrder();
       document.getElementById("skipHeadbandBtn")?.addEventListener("click", () => {
         state.fields.headbandSkipped = true;
         saveState();
@@ -2069,7 +2389,7 @@
         main.querySelectorAll("[data-hypothesis-judgement]").forEach((select) => {
           select.addEventListener("change", () => {
             const { hypothesisJudgement: field, hypothesisNumber: number } = select.dataset;
-            state.fields[field] = select.value ? hypothesisSentence(state.fields[`strategy${number}`], select.value) : "";
+            state.fields[field] = select.value ? hypothesisSentence(getQuestionStrategy(Number(number)), select.value) : "";
             if (field.endsWith("_group")) state.fields.hypothesis_group = "";
             select.closest(".thinking-box").querySelector(".legacy-hypothesis")?.remove();
             saveState();
@@ -2200,6 +2520,18 @@
           const strategy = button.dataset.strategyChoice;
           if (pair[1 - index] === strategy) pair[1 - index] = pair[index];
           pair[index] = strategy;
+          pair.forEach((value, index) => {
+            const previous = index ? fields.questionStrategy2 : fields.questionStrategy;
+            if (value !== previous) {
+              const round = index + 1;
+              const strategy = value || defaultState.fields[`strategy${round}`];
+              fields[`strategy${round}`] = strategy;
+              fields[`round${round}MaterialType`] = RECOMMENDED_MATERIALS[strategy][0];
+              fields[`hypothesis${round}`] = "";
+              fields[`hypothesis${round}_group`] = "";
+              fields.hypothesis_group = "";
+            }
+          });
           [fields.questionStrategy, fields.questionStrategy2] = pair;
           fields.question = "";
           saveState();
@@ -2309,9 +2641,16 @@
         alert("请先在制定计划页面为本轮设置至少一道题目。");
         return;
       }
+      const usedMaterialKeys = getOtherRoundMaterialKeys(round, materialPlan.materialType);
+      const available = getAvailableMaterials(materialPlan.materialType, usedMaterialKeys);
+      const limited = Object.keys(DIFFICULTY_LABELS).find((level) => available[level].length < 2 * materialPlan.difficultyCounts[level]);
+      if (limited) {
+        alert(`${materialPlan.materialTypeLabel}的${DIFFICULTY_LABELS[limited]}材料不足以为两个小轮各抽取 ${materialPlan.difficultyCounts[limited]} 道不同题目。请返回制定计划调低该难度的数量或更换材料类型。`);
+        return;
+      }
       session = {
         measurementId: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-        round, roundLabel: getRoundLabel(round), plannedStrategy: strategy, materialPlan
+        round, roundLabel: getRoundLabel(round), plannedStrategy: strategy, materialPlan, usedMaterialKeys
       };
       document.querySelector(".strategy-game")?.removeAttribute("hidden");
       enterFocusMode();
@@ -2321,23 +2660,24 @@
       Object.assign(session, {
         stage, stageLabel: getStageLabel(stage),
         strategy: stage === 1 ? "简单复述" : session.plannedStrategy,
-        items: pickMaterials(session.round, stage),
-        puzzleHits: 0, puzzleAttempts: 0, puzzleTarget: -1
+        items: pickMaterials(session.materialPlan, session.usedMaterialKeys),
+        recallStartedAt: 0
       });
       runPhase("memory");
     }
     function getRoundMaterialPlan(round) {
       const normalizedRound = Number(round) === 2 ? 2 : 1;
       const prefix = `round${normalizedRound}`;
-      const type = materialBank[state.fields[`${prefix}MaterialType`]] ? state.fields[`${prefix}MaterialType`] : "word";
+      const savedType = state.fields[`${prefix}MaterialType`];
+      const type = Object.hasOwn(materialBank, savedType) ? savedType : RECOMMENDED_MATERIALS[getAssignedStrategy(normalizedRound, 2)][0];
       return {
         round: normalizedRound,
         materialType: type,
         materialTypeLabel: MATERIAL_TYPE_LABELS[type],
         difficultyCounts: {
-          low: Number(state.fields[`${prefix}LowCount`]) || 0,
-          mid: Number(state.fields[`${prefix}MidCount`]) || 0,
-          high: Number(state.fields[`${prefix}HighCount`]) || 0
+          low: getDifficultyCount(`${prefix}LowCount`),
+          mid: getDifficultyCount(`${prefix}MidCount`),
+          high: getDifficultyCount(`${prefix}HighCount`)
         }
       };
     }
@@ -2346,6 +2686,36 @@
     }
     function getRecordMaterialDetails(record) {
       return Array.isArray(record?.itemDetails) ? record.itemDetails : [];
+    }
+    function getMaterialKeys(value, type) {
+      const parts = type === "poem" ? String(value ?? "").split(/[，。！？、；,.!?;]/) : [value];
+      return parts.map((part) => normalizeRecallValue(part, type)).filter(Boolean);
+    }
+    function getOtherRoundMaterialKeys(round, type) {
+      const otherRound = round === 1 ? 2 : 1;
+      const used = new Set();
+      for (const record of state.records) {
+        if (Number(record.round) !== otherRound || record.materialType !== type) continue;
+        if (record.studentId && String(record.studentId) !== String(state.studentId)) continue;
+        const items = getRecordMaterialDetails(record);
+        const values = items.length
+          ? items.map((item) => item.answer || item.display)
+          : String(record.items || "").split(/[；;]/).map((item) => type === "word" ? item.trim().split(/\s+/)[0] : item);
+        for (const value of values) {
+          getMaterialKeys(value, type).forEach((key) => used.add(key));
+        }
+      }
+      return used;
+    }
+    function getAvailableMaterials(type, usedMaterialKeys) {
+      return Object.fromEntries(Object.entries(materialBank[type]).map(([difficulty, items]) => [
+        difficulty,
+        items.filter((item) => {
+          const earlierLines = earlierPoemLines.get(item.id);
+          const text = earlierLines ? `${item.answer}${earlierLines}` : item.answer;
+          return getMaterialKeys(text, type).every((key) => !usedMaterialKeys.has(key));
+        })
+      ]));
     }
     function loadMaterialUsageHistory() {
       let stored = null;
@@ -2429,12 +2799,14 @@
       });
       saveMaterialUsageHistory(history);
     }
-    function pickMaterials(round, stage) {
-      const plan = getRoundMaterialPlan(round);
-      const bank = materialBank[plan.materialType] || materialBank.word;
+    function pickMaterials(plan, usedMaterialKeys) {
+      const bank = getAvailableMaterials(plan.materialType, usedMaterialKeys);
       const history = loadMaterialUsageHistory();
       const selectedItems = selectMaterialsForPlan(bank, plan, getUsageRecords(history, plan.materialType));
       recordGeneratedMaterials(history, plan.materialType, selectedItems);
+      for (const item of selectedItems) {
+        getMaterialKeys(item.answer, plan.materialType).forEach((key) => usedMaterialKeys.add(key));
+      }
       return selectedItems;
     }
     function shuffle(items) { return items.slice().sort(()=>Math.random()-.5); }
@@ -2448,14 +2820,13 @@
       taskCard.style.display = "block";
       let seconds = 0;
       if (phase === "memory") {
-        seconds = clamp(Number(state.fields.memorySeconds), 10, 180, 60);
-        const memoryInstruction = session.stage === 1 ? "请只使用简单复述的策略进行记忆" : `采用记忆策略：${escapeHtml(session.strategy)}`;
+        seconds = clamp(Number(state.fields.memorySeconds), 60, 180, 60);
+        const memoryInstruction = MEMORY_STRATEGY_INSTRUCTIONS[session.strategy];
         const wordTip = session.materialPlan.materialType === "word" ? "<p>中文释义用于辅助记忆，回忆时不需要写出中文。</p>" : "";
-        taskCard.innerHTML = `<h3>记忆阶段</h3><p>${memoryInstruction}</p><p>回忆时需要按顺序写出。</p>${wordTip}${renderItems(session.items)}`;
-      } else if (phase === "puzzle") {
-        seconds = clamp(Number(state.fields.puzzleSeconds), 10, 180, 30);
-        taskCard.innerHTML = `<h3>高强度找不同</h3><p>在限定时间内连续点击每一题中唯一不同的图形</p><div id="puzzleMount"></div>`;
-        renderPuzzle();
+        taskCard.innerHTML = `<h3>记忆阶段</h3><p class="memory-instruction">${escapeHtml(memoryInstruction)}</p><p>回忆时可按任意顺序作答。</p>${wordTip}${renderItems(session.items)}`;
+      } else if (phase === "relax") {
+        seconds = clamp(state.fields.relaxSeconds, 30, 180, 30);
+        taskCard.innerHTML = "<h3>放松</h3><p>请安静休息。倒计时结束后开始回忆。</p>";
       } else if (phase === "rest") {
         seconds = BETWEEN_STAGES_SECONDS;
         taskCard.innerHTML = `<h3>第一小轮已完成</h3><p>请休息 ${seconds} 秒。倒计时结束后自动进入第二小轮，使用「${escapeHtml(session.plannedStrategy)}」记忆。</p>`;
@@ -2467,46 +2838,10 @@
       updateGameUi(seconds);
       startCountdown(seconds, () => {
         if (phase === "rest") beginStage(2);
-        else runPhase(phase === "memory" ? "puzzle" : "recall");
+        else runPhase(phase === "memory" ? "relax" : "recall");
       });
     }
     function renderItems(items) { return `<div class="memory-items">${items.map((item)=>`<span class="memory-item">${escapeHtml(item.display)}</span>`).join("")}</div>`; }
-    function renderPuzzle() {
-      if (!session || session.phase !== "puzzle") return;
-      const pairs = [
-        ["O", "0"], ["B", "8"], ["S", "5"], ["Z", "2"], ["I", "1"],
-        ["◆", "◇"], ["■", "□"], ["●", "○"], ["▲", "△"], ["✚", "✖"]
-      ];
-      const pair = pairs[Math.floor(Math.random() * pairs.length)];
-      const swap = Math.random() > 0.5;
-      const base = swap ? pair[1] : pair[0];
-      const odd = swap ? pair[0] : pair[1];
-      const total = 54;
-      const oddIndex = Math.floor(Math.random() * total);
-      session.puzzleTarget = oddIndex;
-      const mount = document.getElementById("puzzleMount");
-      if (!mount) return;
-      mount.innerHTML = `
-        <div class="puzzle-wrap">
-          <div class="puzzle-target">已找出 ${session.puzzleHits} 个，请继续保持专注</div>
-          <div class="puzzle-grid">
-            ${Array.from({ length: total }, (_, index) => `<button class="puzzle-cell" type="button" data-puzzle-index="${index}">${index === oddIndex ? odd : base}</button>`).join("")}
-          </div>
-        </div>
-      `;
-      mount.querySelectorAll("[data-puzzle-index]").forEach((button) => {
-        button.addEventListener("click", () => handlePuzzleClick(Number(button.dataset.puzzleIndex), button));
-      });
-    }
-    function handlePuzzleClick(index, button) {
-      if (!session || session.phase !== "puzzle") return;
-      session.puzzleAttempts += 1;
-      if (index === session.puzzleTarget) {
-        session.puzzleHits += 1;
-        button.classList.add("hit");
-        window.setTimeout(renderPuzzle, 160);
-      }
-    }
     function showRecall() {
       clearTimers();
       if (!session) return;
@@ -2514,16 +2849,17 @@
       session.recallStartedAt = performance.now();
       document.getElementById("taskCard").style.display = "none";
       document.getElementById("answerBox").classList.add("is-visible");
-      const wordTip = session.materialPlan.materialType === "word" ? "中文释义用于辅助记忆，回忆时不需要写出中文。" : "";
-      document.querySelector("#answerBox label").textContent = `请在每个格子中填写一个回忆内容。回忆时需要按顺序写出。${wordTip}`;
-      const grid = document.getElementById("recallGrid");
-      grid.innerHTML = session.items.map((item, index) => `<input class="recall-cell" data-recall-index="${index}" type="text" autocomplete="off" placeholder="第 ${index + 1} 个">`).join("");
-      const firstInput = grid.querySelector("input");
-      if (firstInput) firstInput.focus();
+      const type = session.materialPlan.materialType;
+      const materialTip = {
+        word: "英文材料只需填写英文单词。",
+        poem: "如一道古诗题包含两个分句，请连续填写这两个分句，可保留句内标点。"
+      }[type] || "";
+      document.getElementById("recallInstructions").textContent = `请写下你能回忆起的材料，作答顺序不限。各项答案之间可用逗号（中文或英文均可）、顿号、空格或换行分隔。${materialTip}`;
+      const input = document.getElementById("recallInput");
+      input.value = "";
+      input.focus();
       phaseStartedAt = performance.now();
-      const seconds = clamp(Number(state.fields.testSeconds), 20, 240, 60);
-      updateGameUi(seconds);
-      startCountdown(seconds, submitRecall);
+      updateGameUi();
     }
     function startCountdown(seconds, done) { tickId = window.setInterval(()=>updateCountdown(seconds),80); timerId = window.setTimeout(done, seconds*1000); updateCountdown(seconds); }
     function updateCountdown(seconds) {
@@ -2538,13 +2874,13 @@
     function submitRecall() {
       if (!session || session.phase !== "recall") return;
       clearTimers();
-      const recallValues = Array.from(document.querySelectorAll("[data-recall-index]")).map((input) => input.value.trim());
-      const recall = recallValues.join("；");
+      const recall = document.getElementById("recallInput").value.trim();
       const headband = "";
-      const correct = scoreRecall(recallValues, session.items);
+      const matches = scoreRecall(recall, session.items);
+      const correct = session.items.filter((_, index) => matches.has(index));
       const accuracy = session.items.length ? Number((correct.length / session.items.length * 100).toFixed(1)) : 0;
       const reactionTime = Math.round(performance.now() - session.recallStartedAt);
-      const record = { runId: `${session.measurementId}-${session.stage}`, measurementId: session.measurementId, participantId: state.fields.participantId || state.studentId, studentName: state.studentName, studentAge: state.studentAge, studentId: state.studentId, groupId: state.groupId, round: session.round, roundLabel: session.roundLabel, stage: session.stage, stageLabel: session.stageLabel, combinationKey: getCombinationKey(session.round, session.stage), strategy: session.strategy, materialType: session.materialPlan.materialType, materialTypeLabel: session.materialPlan.materialTypeLabel, difficultyCounts: structuredClone(session.materialPlan.difficultyCounts), difficultySummary: formatDifficultyCounts(session.materialPlan.difficultyCounts), itemCount: session.items.length, itemDetails: structuredClone(session.items), memorySeconds: state.fields.memorySeconds, puzzleSeconds: state.fields.puzzleSeconds, testSeconds: state.fields.testSeconds, items: session.items.map((item) => item.display).join("；"), recall, orderRequired: true, correctItems: correct.map((item) => item.display).join("；"), correctCount: correct.length, accuracy, reactionTime, puzzleHits: session.puzzleHits, puzzleAttempts: session.puzzleAttempts, headband, scoreTotal: getScoreTotal(), createdAt: new Date().toISOString() };
+      const record = { runId: `${session.measurementId}-${session.stage}`, measurementId: session.measurementId, participantId: state.fields.participantId || state.studentId, studentName: state.studentName, studentAge: state.studentAge, studentId: state.studentId, groupId: state.groupId, round: session.round, roundLabel: session.roundLabel, stage: session.stage, stageLabel: session.stageLabel, combinationKey: getCombinationKey(session.round, session.stage), strategy: session.strategy, materialType: session.materialPlan.materialType, materialTypeLabel: session.materialPlan.materialTypeLabel, difficultyCounts: structuredClone(session.materialPlan.difficultyCounts), difficultySummary: formatDifficultyCounts(session.materialPlan.difficultyCounts), itemCount: session.items.length, itemDetails: structuredClone(session.items), memorySeconds: state.fields.memorySeconds, relaxSeconds: state.fields.relaxSeconds, testSeconds: null, items: session.items.map((item) => item.display).join("；"), recall, orderRequired: false, correctItems: correct.map((item) => item.display).join("；"), correctCount: correct.length, accuracy, reactionTime, headband, scoreTotal: getScoreTotal(), createdAt: new Date().toISOString() };
       Object.assign(record, getStudentIdentityFields());
       if (session.stage === 1) {
         session.baseline = record;
@@ -2568,8 +2904,32 @@
       if (type === "code") return text.toUpperCase();
       return text.replace(/[\s，。！？；：、“”‘’（）()《》,.!?;:'"·—-]/g, "");
     }
-    function scoreRecall(responses, items) {
-      return items.filter((item, index) => normalizeRecallValue(responses[index], item.type) === normalizeRecallValue(item.answer, item.type));
+    function scoreRecall(recall, items) {
+      const matches = new Map();
+      if (!items.length) return matches;
+      const type = items[0].type;
+      const text = String(recall ?? "");
+      const expected = new Map(items.map((item, index) => [normalizeRecallValue(item.answer, type), index]));
+      const tokens = Array.from(text.matchAll(/[^\s，,、；;。.!！?？]+/g), (match) => {
+        const value = match[0].normalize("NFKC").replace(/^\p{P}+|\p{P}+$/gu, "");
+        return {
+          key: type === "word" ? value.toLowerCase() : normalizeRecallValue(value, type),
+          start: match.index,
+          end: match.index + match[0].length
+        };
+      }).filter((token) => token.key);
+      for (let index = 0; index < tokens.length; index++) {
+        const first = tokens[index];
+        const next = tokens[index + 1];
+        // A separator can also be the comma inside a two-part poetry answer.
+        const joined = type === "poem" && next ? first.key + next.key : "";
+        const paired = expected.has(joined);
+        const itemIndex = expected.get(paired ? joined : first.key);
+        if (itemIndex === undefined) continue;
+        if (!matches.has(itemIndex)) matches.set(itemIndex, text.slice(first.start, paired ? next.end : first.end));
+        if (paired) index++;
+      }
+      return matches;
     }
     function updateGameUi(totalSeconds) {
       const status = document.getElementById("phaseStatus");
@@ -2581,14 +2941,15 @@
         if (phaseStat) phaseStat.textContent = "--";
         if (timeStat) timeStat.textContent = "--";
       } else {
-        const phaseNames = { memory: "记忆", puzzle: "找不同", recall: "测试", rest: "休息" };
+        const phaseNames = { memory: "记忆", relax: "放松", recall: "回忆", rest: "休息" };
         const resting = session.phase === "rest";
         status.textContent = resting ? `${session.roundLabel} · 轮间休息` : `${session.roundLabel} · ${session.stageLabel} · ${phaseNames[session.phase]}`;
         document.getElementById("conditionStatus").textContent = resting ? `下一小轮 · ${session.plannedStrategy}` : session.strategy;
         const phaseStat = document.getElementById("phaseStat");
         const timeStat = document.getElementById("timeStat");
         if (phaseStat) phaseStat.textContent = phaseNames[session.phase];
-        if (totalSeconds && timeStat) timeStat.textContent = `${totalSeconds}s`;
+        if (timeStat) timeStat.textContent = totalSeconds ? `${totalSeconds}s` : "不限时";
+        document.getElementById("timerFill").parentElement.style.visibility = totalSeconds ? "" : "hidden";
       }
     }
     async function enterFocusMode() { window.scrollTo(0, 0); document.body.classList.add("is-focus-mode"); try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch (event) {} }
@@ -2613,15 +2974,15 @@
       const combinationResult = summary.map((item)=>`${item.displayLabel}：平均正确数${item.avgCorrect}，平均回忆率${item.avgAccuracy}%`).join("；");
       const sheets = [
         ["基本信息", [["项目","内容"],["实验","改善长时记忆的策略有哪些"],["学号",state.studentId],["姓名",state.studentName || ""],["班级",state.className || ""],["小组",state.groupName || state.groupId || ""],["学生姓名",state.studentName || ""],["学生年龄",state.studentAge || ""],["学生编号",state.studentId],["小组编号",state.groupId],["实验时间",BrainPlatform.time.formatBeijing(state.savedAt)],["导出时间",BrainPlatform.time.formatBeijing(new Date())]]],
-        ["实验过程", [["字段","内容"], ...getThinkingRows(), ["研究问题",state.fields.question],["材料策略匹配选择",formatMatchSelections()],["材料策略匹配是否成功",state.fields.strategyMatchConfirmed ? "是" : "否"],["策略1假设",state.fields.hypothesis1],["策略2假设",state.fields.hypothesis2],["第一轮第一阶段", "简单复述"],["第一轮第二阶段",state.fields.strategy1],["第一轮材料类型",getRoundMaterialPlan(1).materialTypeLabel],["第一轮难度数量",formatDifficultyCounts(getRoundMaterialPlan(1).difficultyCounts)],["第一轮题目总数",getPlannedItemCount(1)],["第二轮第一阶段", "简单复述"],["第二轮第二阶段",state.fields.strategy2],["第二轮材料类型",getRoundMaterialPlan(2).materialTypeLabel],["第二轮难度数量",formatDifficultyCounts(getRoundMaterialPlan(2).difficultyCounts)],["第二轮题目总数",getPlannedItemCount(2)],["两大轮完成情况",hasRequiredCombinationRecords() ? "已全部完成" : "尚未全部完成"],["轮次阶段结果",combinationResult],["记忆时间s",state.fields.memorySeconds],["找不同时间s",state.fields.puzzleSeconds],["测试时间s",state.fields.testSeconds],["组长",state.fields.leader],["记录员",state.fields.recorder],["组员A",state.fields.memberA],["组员B",state.fields.memberB],["头环观察",getHeadbandObservation()],["结论",state.fields.conclusion],["设计改进",state.fields.designImprove],["结果意外原因",state.fields.surprise],["适用性反思",state.fields.applicability]]],
-        ["测试明细", [["学号","姓名","班级","小组","学生姓名","学生年龄","学生编号","小组编号","实验轮次","实验阶段","使用策略","组合标识","材料类型","难度数量","结构化题目明细","题目总数","记忆时间s","找不同时间s","测试时间s","题目","学生回答","正确项目","正确数","回忆率","找不同命中","找不同点击","反应时ms","头环观察","评分总分","记录时间"], ...state.records.map((r)=>[r.studentId,r.studentName || "",r.className || "",r.groupName || r.groupId || "",r.studentName || "",r.studentAge || "",r.studentId,r.groupId,r.roundLabel || (r.round ? getRoundLabel(r.round) : ""),r.stageLabel || (r.stage ? getStageLabel(r.stage) : ""),r.strategy,r.combinationKey || getRecordCombinationKey(r),r.materialTypeLabel || MATERIAL_TYPE_LABELS[r.materialType] || r.materialType,r.difficultySummary || formatDifficultyCounts(r.difficultyCounts),JSON.stringify(r.itemDetails || []),r.itemCount,r.memorySeconds,r.puzzleSeconds,r.testSeconds,r.items,r.recall,r.correctItems,r.correctCount,`${r.accuracy}%`,r.puzzleHits || 0,r.puzzleAttempts || 0,r.reactionTime,r.headband,r.scoreTotal,BrainPlatform.time.formatBeijing(r.createdAt)])]],
-        ["全部测试历史", [["测试序号","运行ID","学号","姓名","班级","小组","实验轮次","实验阶段","使用策略","组合标识","材料类型","难度数量","题目总数","记忆时间s","找不同时间s","测试时间s","题目","学生回答","正确项目","正确数","回忆率","反应时ms","记录时间"], ...attemptHistory.map((r,index)=>[index+1,r.runId || "",r.studentId,r.studentName || "",r.className || "",r.groupName || r.groupId || "",r.roundLabel || (r.round ? getRoundLabel(r.round) : ""),r.stageLabel || (r.stage ? getStageLabel(r.stage) : ""),r.strategy,r.combinationKey || getRecordCombinationKey(r),r.materialTypeLabel || MATERIAL_TYPE_LABELS[r.materialType] || r.materialType,r.difficultySummary || formatDifficultyCounts(r.difficultyCounts),r.itemCount,r.memorySeconds,r.puzzleSeconds,r.testSeconds,r.items,r.recall,r.correctItems,r.correctCount,`${r.accuracy}%`,r.reactionTime,BrainPlatform.time.formatBeijing(r.createdAt)])]],
+        ["实验过程", [["字段","内容"], ...getThinkingRows(), ["研究问题",state.fields.question],["材料策略匹配选择",formatMatchSelections()],["材料策略匹配是否成功",state.fields.strategyMatchConfirmed ? "是" : "否"],["策略1假设",state.fields.hypothesis1],["策略2假设",state.fields.hypothesis2],["第一轮第一阶段", "简单复述"],["第一轮第二阶段",state.fields.strategy1],["第一轮材料类型",getRoundMaterialPlan(1).materialTypeLabel],["第一轮难度数量",formatDifficultyCounts(getRoundMaterialPlan(1).difficultyCounts)],["第一轮题目总数",getPlannedItemCount(1)],["第二轮第一阶段", "简单复述"],["第二轮第二阶段",state.fields.strategy2],["第二轮材料类型",getRoundMaterialPlan(2).materialTypeLabel],["第二轮难度数量",formatDifficultyCounts(getRoundMaterialPlan(2).difficultyCounts)],["第二轮题目总数",getPlannedItemCount(2)],["两大轮完成情况",hasRequiredCombinationRecords() ? "已全部完成" : "尚未全部完成"],["轮次阶段结果",combinationResult],["记忆时间s",state.fields.memorySeconds],["放松时间s",state.fields.relaxSeconds],["回忆时间","不限时"],["组长",state.fields.leader],["记录员",state.fields.recorder],["组员A",state.fields.memberA],["组员B",state.fields.memberB],["头环观察",getHeadbandObservation()],["结论",state.fields.conclusion],["设计改进",state.fields.designImprove],["结果意外原因",state.fields.surprise],["适用性反思",state.fields.applicability]]],
+        ["测试明细", [["学号","姓名","班级","小组","学生姓名","学生年龄","学生编号","小组编号","实验轮次","实验阶段","使用策略","组合标识","材料类型","难度数量","结构化题目明细","题目总数","记忆时间s","放松或历史找不同时间s","回忆时限","题目","学生回答","正确项目","正确数","回忆率","找不同命中","找不同点击","反应时ms","头环观察","评分总分","记录时间"], ...state.records.map((r)=>[r.studentId,r.studentName || "",r.className || "",r.groupName || r.groupId || "",r.studentName || "",r.studentAge || "",r.studentId,r.groupId,r.roundLabel || (r.round ? getRoundLabel(r.round) : ""),r.stageLabel || (r.stage ? getStageLabel(r.stage) : ""),r.strategy,r.combinationKey || getRecordCombinationKey(r),MATERIAL_TYPE_LABELS[r.materialType] || r.materialTypeLabel || r.materialType,r.difficultySummary || formatDifficultyCounts(r.difficultyCounts),JSON.stringify(r.itemDetails || []),r.itemCount,r.memorySeconds,r.relaxSeconds ?? r.puzzleSeconds,r.relaxSeconds != null ? "不限时" : r.testSeconds,r.items,r.recall,r.correctItems,r.correctCount,`${r.accuracy}%`,r.puzzleHits ?? "",r.puzzleAttempts ?? "",r.reactionTime,r.headband,r.scoreTotal,BrainPlatform.time.formatBeijing(r.createdAt)])]],
+        ["全部测试历史", [["测试序号","运行ID","学号","姓名","班级","小组","实验轮次","实验阶段","使用策略","组合标识","材料类型","难度数量","题目总数","记忆时间s","放松或历史找不同时间s","回忆时限","题目","学生回答","正确项目","正确数","回忆率","反应时ms","记录时间"], ...attemptHistory.map((r,index)=>[index+1,r.runId || "",r.studentId,r.studentName || "",r.className || "",r.groupName || r.groupId || "",r.roundLabel || (r.round ? getRoundLabel(r.round) : ""),r.stageLabel || (r.stage ? getStageLabel(r.stage) : ""),r.strategy,r.combinationKey || getRecordCombinationKey(r),MATERIAL_TYPE_LABELS[r.materialType] || r.materialTypeLabel || r.materialType,r.difficultySummary || formatDifficultyCounts(r.difficultyCounts),r.itemCount,r.memorySeconds,r.relaxSeconds ?? r.puzzleSeconds,r.relaxSeconds != null ? "不限时" : r.testSeconds,r.items,r.recall,r.correctItems,r.correctCount,`${r.accuracy}%`,r.reactionTime,BrainPlatform.time.formatBeijing(r.createdAt)])]],
         ["轮次阶段汇总", [["实验轮次","实验阶段","使用策略","组合标识","次数","平均正确数","平均回忆率","平均反应时ms","头环观察结果"], ...summary.map((item)=>[item.roundLabel,item.stageLabel,item.strategy,item.combinationKey,item.count,item.avgCorrect,`${item.avgAccuracy}%`,item.avgRt,item.headbandSummary || ""])],
         ],
         ["大轮差值", [["大轮","所选策略","正确数差（题）","回忆率差（百分点）"],
           ...getCompletedRounds().map(({round, strategy, correctDifference, accuracyDifference}) =>
             [getRoundLabel(round), strategy.strategy, correctDifference, accuracyDifference])]],
-        getTeamResultSheet(summary),
+        getTeamResultSheet(),
         getHeadbandSummarySheet(),
         getSystemInfoSheet(state.records.length),
         getRawStorageSheet(),
