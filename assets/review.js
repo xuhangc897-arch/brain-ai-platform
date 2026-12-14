@@ -374,7 +374,7 @@
     };
     const experimentPlan = `${roundPlanText(1)}；${roundPlanText(2)}`;
     const timing = fields.relaxSeconds != null
-      ? `记忆 ${safe(fields.memorySeconds)} 秒，放松 ${safe(fields.relaxSeconds)} 秒，回忆不限时`
+      ? `第一大轮记忆 ${safe(fields.round1MemorySeconds ?? fields.memorySeconds)} 秒，第二大轮记忆 ${safe(fields.round2MemorySeconds ?? fields.memorySeconds)} 秒，每小轮放松 ${safe(fields.relaxSeconds)} 秒，回忆不限时`
       : `找不同 ${safe(fields.puzzleSeconds)} 秒，测试 ${safe(fields.testSeconds)} 秒`;
     const bestResult = summary.filter((item) => item.sampleCount > 0)
       .reduce((best, item) => !best || item.value > best.value ? item : best, null);

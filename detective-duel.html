@@ -15,7 +15,24 @@
     .shell { min-height:calc(100dvh - 90px); display:grid; place-items:center; padding:28px 16px; }
     body.active .shell { min-height:100dvh; }
     .card { width:min(100%,800px); min-height:min(680px,calc(100dvh - 56px)); display:flex; flex-direction:column; padding:clamp(24px,5vw,48px); border:1px solid #dbe3ef; border-radius:16px; background:#fff; box-shadow:0 16px 40px rgba(23,32,51,.08); }
-    .card.intro-card .body { margin:0; }
+    .card.intro-card .body { margin:0 0 24px; }
+    .task-tabs { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:24px; }
+    .task-tabs .btn { padding-inline:8px; }
+    .review-card { width:min(100%,940px); min-width:0; }
+    .review-card .body { align-content:start; gap:28px; margin-bottom:0; }
+    #finish-question { font-size:clamp(17px,5vw,20px); text-align:center; }
+    .review-dialog { width:min(94vw,680px); max-height:90dvh; }
+    .review-dialog[open] { display:flex; flex-direction:column; gap:16px; }
+    .review-dialog section { overflow:auto; overscroll-behavior:contain; }
+    .review-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+    .review-heading h2 { margin:0; font-size:20px; }
+    .review-heading strong { color:var(--primary-dark); }
+    .review-table { width:100%; border-collapse:collapse; text-align:center; font-size:15px; font-variant-numeric:tabular-nums; }
+    .review-table th, .review-table td { padding:10px 5px; border-bottom:1px solid var(--line); }
+    .review-table thead { background:var(--primary-soft); color:var(--primary-dark); }
+    .review-table th:first-child { text-align:left; padding-left:12px; }
+    .review-table td:last-child { font-weight:800; color:var(--primary-dark); }
+    .review-table td.loss { color:#b42318; }
     .card.rating-card { width:min(100%,900px); min-height:min(520px,calc(100dvh - 56px)); }
     .card.recognition-card .options { max-width:540px; width:100%; margin:18px auto 0; }
     .card.recognition-card .option img { max-height:108px; }
@@ -28,7 +45,6 @@
     .body { flex:1; display:grid; align-content:center; margin:28px 0; }
     .actions { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; align-items:center; }
     .actions > .btn:only-child { margin-left:auto; }
-    .intro-card .actions > .btn:only-child { margin-left:0; }
     .btn { min-height:48px; border:0; border-radius:8px; padding:11px 22px; background:#2563eb; color:#fff; font-weight:800; }
     .btn:hover:not(:disabled) { background:#1d4ed8; }
     .btn.secondary { background:#eaf1ff; color:#1d4ed8; }
@@ -86,7 +102,6 @@
     .mode-switch button { min-height:34px; padding:5px 10px; border:0; border-radius:6px; background:transparent; color:var(--muted); font-weight:700; }
     .mode-switch button[aria-pressed="true"] { background:var(--primary); color:#fff; }
     body.active .mode-switch { display:none; }
-    body.finished .mode-switch { display:none; }
     body.active { background:#08111f; }
     body.active .card { box-shadow:0 24px 64px rgba(0,0,0,.24); }
     body.active .restore { display:block; }
@@ -101,6 +116,21 @@
     html[data-theme="archive"] .option.selected,html[data-theme="archive"] .word-pick[aria-pressed="true"],html[data-theme="archive"] .likert button[aria-pressed="true"] { border-color:var(--primary); }
     html[data-theme="archive"] .option.selected,html[data-theme="archive"] .likert button,html[data-theme="archive"] .word-pick,html[data-theme="archive"] .shape.unknown { background:#fffaf2; }
     @media(max-width:540px) { .topbar-inner { align-items:flex-start; flex-direction:column; } .topbar { padding:12px 16px; } .card { padding:22px 18px; } .body { margin:22px 0; } .options,.likert { gap:5px; } .option { padding:5px; } .option img { max-height:145px; } .likert button { min-height:52px; font-size:20px; } .likert-labels { font-size:13px; } .actions > .btn { flex:1; } }
+    @media(max-width:760px) {
+      .review-card, .review-dialog { padding:20px 16px; }
+      .review-table, .review-table tbody { display:block; }
+      .review-table thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+      .review-table tr { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding:12px 0; border-bottom:1px solid var(--line); }
+      .review-table th:first-child { grid-column:1/-1; background:var(--primary-soft); color:var(--primary-dark); padding:6px 10px; }
+      .review-table th, .review-table td { padding:0; border:0; }
+      .review-table td::before { content:attr(data-label); display:block; color:var(--muted); font-size:13px; font-weight:400; }
+    }
+    @media(max-width:540px) {
+      .intro-card .actions, .result-card .actions { flex-direction:column; align-items:stretch; }
+      .result-card .points div { min-width:0; flex:1; }
+      .result-card .actions > .btn:only-child { margin-left:0; }
+      .result-card dialog .actions { flex-direction:row; }
+    }
   </style>
 </head>
 <body>
@@ -128,6 +158,13 @@
     let jol = {}, restudy = new Set(), answers = {}, fillerAnswers = [], roundResult = null, totalPoints = 0;
     let runId, formId, roundData, completedRounds = [], timingKey = '', stageStartedAt = 0, recognitionChoices = [], confidenceEvents = [];
     let timerId = null, deadline = 0;
+    const reviewKey = window.BrainPlatform.storage.scopedKey(window.BrainExperimentRegistry.get('duel').storageKey + ':review', studentSession);
+    let review = null, retryNeeded = false;
+    try {
+      const saved = JSON.parse((studentSession?.isGuest ? sessionStorage : localStorage).getItem(reviewKey));
+      if (Array.isArray(saved?.rounds) && saved.rounds.length && saved.rounds.every(round =>
+        round?.score && Array.isArray(round.trials) && round.trials.every(trial => trial?.jol))) review = saved;
+    } catch (_) {}
     const now = () => new Date().toISOString();
     const reactionMs = () => Math.max(0, Math.round(performance.now() - stageStartedAt));
     function markStage() {
@@ -159,16 +196,28 @@
             startedAt: completedRounds[0]?.startedAt, finishedAt: now(), completedRounds,
             totalPoints, stoppedAfterRound: roundNumber } });
       } catch (error) { result = { ok:false, queued:false, code:'SUBMISSION_EXCEPTION' }; }
-      stage = 'finished'; render();
+      review = { rounds:completedRounds.filter(round => !round.practice), totalPoints, message:'' };
+      retryNeeded = !result.ok && !result.queued;
       if (result.guest) {
-        app.querySelector('.hint').textContent = '访客练习不会生成后台实验记录。';
+        review.message = '访客练习不会生成后台实验记录。';
       } else if (!result.ok) {
         const message = result.queued
           ? '记录已暂存在本机，联网后会自动补传。请联系助教。'
           : '记录保存失败，请勿关闭页面，并联系助教。';
-        app.querySelector('.hint').textContent = message + '错误码：' + (result.code || 'UNKNOWN_FAILURE') + (result.localSaveFailed ? '；本机暂存失败' : '');
-        if (!result.queued) app.querySelector('.actions').innerHTML = button('retry-save', '重试保存');
+        review.message = message + '错误码：' + (result.code || 'UNKNOWN_FAILURE') + (result.localSaveFailed ? '；本机暂存失败' : '');
       }
+      if (!retryNeeded) {
+        // Keep only the latest review fields, never the event logs or response times.
+        const fields = ['rounds','totalPoints','round','score','correct','points','trials','word','jol','value',
+          'restudySelected','correctBeforeWithdrawal','confidence','withdrawn'];
+        try {
+          (studentSession.isGuest ? sessionStorage : localStorage).setItem(reviewKey, JSON.stringify(review, fields));
+        } catch (_) { review.message += '本次回顾仅在当前页面可用。'; }
+      }
+      document.body.classList.remove('active');
+      if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+      stage = 'finished'; render();
+      window.scrollTo(0, 0);
     }
     const shapePatterns = [
       {sequence:[0,1,2,0,1], next:2},
@@ -224,6 +273,7 @@
       else { render(); startCountdown(5, advanceStudy); }
     }
     function beginStudy() {
+      jol = {}; restudy = new Set(); answers = {}; fillerAnswers = []; roundResult = null;
       roundData = { round: roundNumber, practice: roundNumber === 0, startedAt: now(),
         study: current().study.map(item => ({ ...item })), jolOrder: current().jolOrder.slice(),
         restudyDisplayOrder: current().restudyDisplayOrder.slice(), withdrawalOrder: current().withdrawalOrder.slice(),
@@ -255,6 +305,29 @@
       return {correct, points};
     }
     const signed = value => value > 0 ? '+' + value : String(value);
+    const scoringRule = '保留且答对 +1 分，保留但答错 −3 分，撤回得 0 分。';
+    function roundDetails(round, full) {
+      const columns = [
+        ['单词', trial => trial.word],
+        ...(full ? [['初学信心', trial => trial.jol.value], ['选择再学习', trial => trial.restudySelected ? '是' : '否']] : []),
+        ['再认结果', trial => trial.correctBeforeWithdrawal ? '正确' : '错误'],
+        ...(full ? [['再认信心', trial => trial.confidence]] : []),
+        ['是否撤回', trial => trial.withdrawn ? '是' : '否'],
+        ['得分', trial => signed(trial.score)]
+      ];
+      const rows = round.trials.map(trial => '<tr>' + columns.map(([label, read], i) => {
+        const value = escapeHtml(read(trial));
+        if (!i) return '<th scope="row">' + value + '</th>';
+        return '<td data-label="' + label + '"' + (label === '得分' && trial.score < 0 ? ' class="loss"' : '') + '>' + value + '</td>';
+      }).join('') + '</tr>').join('');
+      const title = '第 ' + escapeHtml(round.round) + ' 轮';
+      const withdrawn = round.trials.filter(trial => trial.withdrawn).length;
+      const correct = round.score.correct;
+      return '<section><div class="review-heading"><h2>' + title + '</h2><strong>本轮积分 ' + escapeHtml(signed(round.score.points)) + '</strong></div>' +
+        '<div class="hint">保留答对 ' + escapeHtml(correct) + ' 题，保留答错 ' + (round.trials.length - correct - withdrawn) + ' 题，撤回 ' + withdrawn + ' 题。</div>' +
+        '<table class="review-table" aria-label="' + title + '逐题明细"><thead><tr>' + columns.map(([label]) => '<th scope="col">' + label + '</th>').join('') +
+        '</tr></thead><tbody>' + rows + '</tbody></table></section>';
+    }
 
     // Match the existing form generator's selection and ordering rules.
     function shuffle(items, seed) {
@@ -323,13 +396,15 @@
     }
     function render() {
       app.classList.toggle('intro-card', stage === 'intro');
+      app.classList.toggle('review-card', stage === 'finished');
+      app.classList.toggle('result-card', stage === 'result');
       app.classList.toggle('rating-card', stage === 'jol');
       app.classList.toggle('recognition-card', stage === 'recognition');
       if (stage === 'jol') ratingChoice = null;
       if (stage === 'intro') {
-        frame('准备开始', '<p>接下来，我们要进行一个有趣的活动。在这个活动中，你需要记忆一些西班牙语单词，每个单词会出现5秒钟，它的意思会通过图片告知。</p><p>紧接着，你需要回忆这个单词对应的图片，然后作出回答。当然，这个活动远远没有这么简单，在你记忆和回忆的过程中还需要完成一些其他的小任务。</p><p>每一轮的单词回忆成功数量越多，你就能拿到更高的分数，但是请注意，如果失败的话会扣除相应的分数，所以请认真阅读规则。</p><p>每一轮完成后，你可以选择继续闯关，或者止步于此。当你完成后，请举手告知助教老师。准备好了吗？在正式开始之前，请完成教程，以确保你真的理解了以上流程内容。</p>',
+        frame('准备开始', '<p>接下来，我们要进行一个有趣的活动。在这个活动中，你需要记忆一些西班牙语单词，每个单词会出现5秒钟，它的意思会通过图片告知。</p><p>紧接着，你需要回忆这个单词对应的图片，然后作出回答。当然，这个活动远远没有这么简单，在你记忆和回忆的过程中还需要完成一些其他的小任务。</p><p>' + scoringRule + '练习积分不计入正式成绩。</p><p>每一轮完成后，你可以选择继续闯关，或者止步于此。当你完成后，请举手告知助教老师。首次参加请先完成教学，已完成教学的同学可以直接开始正式任务。</p>',
           '',
-          button('start', '开始教学'));
+          button('start', '开始教学') + button('start-direct', '已完成教学，直接开始', 'secondary'));
       } else if (stage === 'study') {
         const item = current().study[index];
         frame(roundNumber === 0 ? '认识练习词卡' : '初次学习', roundNumber === 0 ? '每张词卡显示 5 秒，请记住词语和图片的对应关系。' : '每张词卡显示 5 秒，请专注记忆。',
@@ -375,15 +450,33 @@
         frame(roundNumber === 0 ? '练习已完成' : '本轮已完成', roundNumber === 0 ? '练习积分不计入正式成绩。正式任务同样按答对保留 +1、答错保留 −3、撤回 0 分计分。' : '这是本轮最终正确数。',
           '<div class="score"><strong>' + roundResult.correct + ' / ' + current().study.length + '</strong><span>答对题数</span></div>' +
             '<div class="points"><div><span>' + (roundNumber === 0 ? '练习积分' : '本轮积分') + '</span><strong>' + signed(roundResult.points) + '</strong></div>' + (roundNumber === 0 ? '' : '<div><span>累计积分</span><strong>' + signed(totalPoints) + '</strong></div>') + '</div>',
-          roundNumber === 0 ? button('begin-formal', '正式开始') : roundNumber === 3 ? button('finish', '完成任务') : button('finish', '结束任务', 'secondary') + button('continue', '继续下一轮'));
+          roundNumber === 0 ? button('begin-formal', '正式开始') :
+            (roundNumber < 3 ? button('finish', '结束任务', 'secondary') : '') + button('details', '查看本轮明细', 'secondary') +
+            (roundNumber === 3 ? button('finish', '完成任务') : button('continue', '继续下一轮')));
+        if (roundNumber > 0) {
+          app.insertAdjacentHTML('beforeend', '<dialog class="review-dialog" aria-label="本轮明细"><div class="hint">' + scoringRule + '</div>' +
+            roundDetails(roundData, false) + '<div class="actions">' + button('close-dialog', '关闭') + '</div></dialog>');
+        }
+        if (roundNumber === 1) {
+          app.insertAdjacentHTML('beforeend', '<dialog id="finish-dialog" aria-labelledby="finish-question"><p id="finish-question">再来一轮可能可以获得奖品哦！<br>是否要结束任务？</p><div class="actions">' +
+            button('close-dialog', '否', 'secondary') + button('confirm-finish', '是') + '</div></dialog>');
+        }
       } else if (stage === 'saving') {
         frame('正在保存实验记录', '请稍候……', '');
-      } else {
-        frame('任务已完成，请联系助教进行下一步', '', '', '');
-        document.body.classList.remove('active');
+      } else if (stage === 'finished') {
+        frame('任务回顾', '已完成 ' + review.rounds.length + ' 轮正式任务，累计积分 <strong>' + escapeHtml(signed(review.totalPoints)) + '</strong>。请举手告知助教老师。<br>' +
+          scoringRule + '信心为 1–7 分，分数越高越有把握。' +
+          (review.message ? '<br>' + escapeHtml(review.message) : ''),
+          (retryNeeded ? '<div>' + button('retry-save', '重试保存') + '</div>' : '') + review.rounds.map(round => roundDetails(round, true)).join(''));
+      }
+      if (stage === 'intro' || stage === 'finished') {
+        app.insertAdjacentHTML('afterbegin', '<div class="task-tabs" role="group" aria-label="任务内容">' +
+          button('intro', '任务教学', stage === 'intro' ? '' : 'secondary', retryNeeded) +
+          button('finished', '任务回顾', stage === 'finished' ? '' : 'secondary', !review) + '</div>');
+        app.querySelectorAll('.task-tabs button').forEach(tab => tab.setAttribute('aria-pressed', tab.dataset.action === stage));
       }
     }
-    async function start() {
+    async function start(firstRound) {
       // Request fullscreen synchronously from the student's click.
       if (document.documentElement.requestFullscreen) {
         try { await document.documentElement.requestFullscreen(); } catch (_) {}
@@ -395,8 +488,8 @@
       runId = 'duel|' + studentSession.studentId + '|' + now() + '|' + crypto.getRandomValues(new Uint32Array(1))[0];
       form = { rounds:{0:makeRound(0,formId),1:makeRound(1,formId),2:makeRound(2,formId),3:makeRound(3,formId)} };
       document.body.classList.add('active');
-      roundNumber = 0;
-      totalPoints = 0; roundResult = null;
+      roundNumber = firstRound;
+      totalPoints = 0;
       completedRounds = []; timingKey = '';
       await preloadRound();
       beginStudy();
@@ -405,7 +498,13 @@
       const target = event.target.closest('[data-action]');
       if (!target) return;
       const action = target.dataset.action;
-      if (action === 'start') { target.disabled = true; start(); return; }
+      if (action === 'intro' || action === 'finished') {
+        stage = action; render(); return;
+      }
+      if (action === 'start' || action === 'start-direct') {
+        app.querySelectorAll('button').forEach(item => item.disabled = true);
+        await start(action === 'start' ? 0 : 1); return;
+      }
       if (action === 'shape') {
         const choice = fillerTask.choices[Number(target.dataset.value)];
         const correct = choice === fillerTask.answer;
@@ -476,14 +575,17 @@
         advanceWithdrawal(); return;
       } else if (action === 'begin-formal' || action === 'continue') {
         target.disabled = true;
-        roundNumber++; jol = {}; restudy = new Set(); answers = {}; fillerAnswers = []; roundResult = null;
+        roundNumber++;
         await preloadRound();
         beginStudy(); return;
-      } else if (action === 'finish') {
-        document.body.classList.add('finished');
-        await saveRun(); return;
-      } else if (action === 'retry-save') {
-        target.disabled = true;
+      } else if (action === 'details') {
+        app.querySelector('.review-dialog').showModal(); return;
+      } else if (action === 'close-dialog') {
+        target.closest('dialog').close(); return;
+      } else if (action === 'finish' && roundNumber === 1) {
+        document.getElementById('finish-dialog').showModal(); return;
+      } else if (action === 'finish' || action === 'confirm-finish' || action === 'retry-save') {
+        target.closest('dialog')?.close();
         await saveRun(); return;
       }
       render();

@@ -254,8 +254,9 @@ for (const [attemptCount, scoreCount] of [[0, 0], [4, 1], [7, 4]]) {
   };
   vm.runInNewContext(strategyPageSource, context);
   const pages = vm.runInNewContext('renderEvidenceStep()', context);
-  assert.strictEqual(pages[2].title, "长时记忆策略评分", "strategy scoring must remain evidence page three");
-  assert.strictEqual(pages.length, 3 + Math.ceil(scoreCount / 3), "individual attempts must not add result pages");
+  assert(!pages.some(page => page.title === "长时记忆策略评分"), "strategy scoring belongs in a modal");
+  if (scoreCount) assert.match(pages[2].title, /^评分历史/);
+  assert.strictEqual(pages.length, 2 + Math.ceil(scoreCount / 3), "individual attempts must not add result pages");
   assert.strictEqual(pages.length, vm.runInNewContext('getStepPageCount("evidence")', context), "strategy evidence page count must match its rendered pages");
 }
 const strategyScoringSource = strategies.slice(strategies.indexOf("function normalizeRecallValue(value, type)"), strategies.indexOf("function updateGameUi(totalSeconds)"));
@@ -313,6 +314,26 @@ function roundPair(round, firstScore, secondScore) {
   }));
 }
 roundResultsContext.state.records = [...roundPair(1, 2, 1), ...roundPair(2, 4, 4)];
+const scoreContext = { state: { strategyScores: [] }, getCompletedRounds: () => strategyResultsWindow.BrainStrategyResults.completedRounds(roundResultsContext.state.records) };
+vm.runInNewContext(strategies.slice(strategies.indexOf("const scoreFields ="), strategies.indexOf("function renderScoreRow(")), scoreContext);
+const first = { round: 1, strategyName: "情景关联", measurementId: "run-1", scoreAccuracy: 3, scoreUse: 5, scoreConfidence: 1 };
+assert.strictEqual(scoreContext.getPendingScore().round, 1);
+scoreContext.state.strategyScores.push(first);
+assert.strictEqual(scoreContext.getPendingScore().round, 2);
+const second = { ...first, round: 2, strategyName: "主动回忆", measurementId: "run-2" };
+scoreContext.state.strategyScores.push(second);
+for (const invalid of [0, "", null, 2.5, 6]) {
+  second.scoreConfidence = invalid;
+  assert.strictEqual(scoreContext.getPendingScore().round, 2);
+}
+second.scoreConfidence = 5;
+assert.strictEqual(scoreContext.getPendingScore(), null);
+first.measurementId = "previous-attempt";
+assert.strictEqual(scoreContext.getPendingScore().round, 1, "a retake requires a new score");
+scoreContext.state.strategyScores.push({ strategyName: first.strategyName, scoreAccuracy: 2, scoreUse: 3, scoreConfidence: 4 });
+assert.strictEqual(scoreContext.getPendingScore(), null, "an old draft can reuse its matching unlinked score");
+roundResultsContext.state.records[1].scoreTotal = null;
+assert.strictEqual(scoreContext.getPendingScore().round, 1, "unlinked scores must not bypass new attempts");
 const roundCards = roundResultsContext.renderEvidenceRoundResults();
 assert.strictEqual((roundCards.match(/class="run-result-card"/g) || []).length, 2, "evidence must display one card per main round");
 assert.match(roundCards, /<h4>第一大轮<\/h4>[\s\S]+<h4>第二大轮<\/h4>/);

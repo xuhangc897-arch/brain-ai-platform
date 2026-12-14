@@ -112,17 +112,31 @@
     .phase-card { border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: #fff; }
     .phase-card h5 { margin: 0 0 8px; color: #1e3a8a; font-size: 15px; }
     .phase-card p:last-child { margin-bottom: 0; }
-    .score-layout { display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; align-items: start; }
-    .score-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-    .score-table { min-width: 620px; }
-    .score-table td:nth-child(2) { min-width: 310px; }
-    .score-table select { min-height: 38px; padding: 8px 10px; }
-    .score-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 14px; }
-    .score-record-list { display: grid; gap: 10px; }
+    .score-dialog { width: min(900px, 95vw); max-height: 94dvh; padding: 0; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); }
+    .score-dialog::backdrop { background: rgba(28, 24, 18, .54); }
+    .score-dialog form { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: 93dvh; gap: 12px; padding: 18px; }
+    .score-dialog h3, .score-dialog p { margin: 0; }
+    .score-dialog header p { color: var(--primary-dark); font-weight: 700; margin-top: 4px; }
+    .score-scroll { overflow: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 4px; }
+    .score-table { table-layout: fixed; font-size: 14px; line-height: 1.5; }
+    .score-table th, .score-table td { padding: 7px 12px; }
+    .score-table th:first-child, .score-table th:last-child { width: 132px; }
+    .score-table select { min-height: 44px; padding: 6px; }
+    .score-actions { display: flex; gap: 8px; justify-content: space-between; align-items: center; }
+    @media (max-width: 700px) {
+      .score-dialog form { padding: 10px; gap: 8px; }
+      .score-dialog h3 { font-size: 16px; }
+      .score-table, .score-table tbody { display: block; }
+      .score-table thead { display: none; }
+      .score-table tr { display: grid; grid-template-columns: 1fr 110px; align-items: center; border-bottom: 1px solid var(--line); }
+      .score-dialog .score-table td { padding: 6px 8px; border: 0; }
+      .score-table td:first-child { font-weight: 700; }
+      .score-table td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+    }
     .score-record-card { border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: #fbfdff; }
     .score-record-card h4 { margin: 0 0 8px; color: #1e3a8a; }
     .score-record-card p { margin: 0 0 8px; color: #344054; font-size: 13px; }
-    @media (max-width: 760px) { .strategy-mode-grid, .round-plan-grid, .phase-card-grid, .score-layout, .combination-progress { grid-template-columns: 1fr; } }
+    @media (max-width: 760px) { .strategy-mode-grid, .round-plan-grid, .phase-card-grid, .combination-progress { grid-template-columns: 1fr; } }
     .field { margin-bottom: 18px; }
     label { display: block; margin-bottom: 7px; color: #344054; font-size: 14px; font-weight: 700; }
     input, textarea, select { width: 100%; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 11px 12px; outline: none; }
@@ -375,12 +389,13 @@
     .compact-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .compact-form-grid .field { margin: 0; }
     .round-plan-page .page-card { padding: 8px; }
-    .round-plan-page .round-plan-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; height: 100%; padding: 12px; }
+    .round-plan-page .round-plan-card { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; height: 100%; padding: 12px; }
     .round-plan-page .round-plan-card > h4,
     .round-plan-page .round-plan-card > p,
     .round-plan-page .round-plan-card > .field:last-child { grid-column: 1 / -1; }
     .round-plan-page .round-plan-card > p,
     .round-plan-page .round-plan-card .field { margin: 0; }
+    .round-plan-page .field > input, .round-plan-page .field > select { height: 48px; }
     .round-plan-page .difficulty-controls { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .round-plan-page .difficulty-row { grid-template-columns: 42px minmax(0, 1fr) 52px; gap: 6px; padding: 8px; }
     .plan-reading-page { font-size: 18px; line-height: 1.8; }
@@ -397,10 +412,41 @@
       .evidence-start-grid .readonly-summary > div, .evidence-start-grid .combination-progress-item { padding-block: 6px; }
     }
     .round-stages, .study-columns { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
-    .round-stages ol { list-style: none; padding: 0; }
-    .round-stages li { margin-block: 8px; }
-    .round-stages li + li::before { content: "↓"; display: block; color: var(--muted); }
-    .round-stages select { width: 100%; padding: 5px; }
+    .page-card.round-overview { display: grid; grid-template-rows: auto 1fr auto; gap: 12px; padding: 12px 16px; }
+    .round-overview > p, .round-overview .strategy-mode-grid { margin: 0; }
+    .round-overview > label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; margin: 0; }
+    .round-overview input { padding-block: 7px; }
+    .round-card { --accent: #365e73; --rule: #a1b9c3; background: #e7eff2; border: 1px solid var(--rule); border-radius: 6px; display: grid; grid-template-rows: auto 1fr; }
+    .round-card + .round-card { --accent: #79502e; --rule: #caad8d; background: #f2e6d7; }
+    body.experiment-page .round-card h4 { display: flex; align-items: center; gap: 14px; margin: 0; padding: 9px 18px; color: var(--accent); font-size: 21px; letter-spacing: .1em; }
+    .round-card h4::before, .round-card h4::after { content: ""; flex: 1; border-top: 3px double var(--rule); }
+    .round-stages { gap: 0; text-align: center; margin: auto 0; padding-bottom: 14px; }
+    .round-stages > div { padding-inline: 8%; }
+    .round-stages > div:first-child { border-right: 1px solid transparent; }
+    .round-stages > div + div { border-left: 1px dashed var(--rule); }
+    .round-stages ol { list-style: none; padding: 0; margin: 8px 0 0; }
+    .round-stages li + li::before { content: "↓"; display: block; color: var(--accent); line-height: 1.2; margin-block: clamp(2px, .6vh, 8px); }
+    .round-stages li:first-child { display: grid; align-items: center; height: 46px; border: 1px solid var(--rule); border-radius: 4px; background: #ffffff80; }
+    .round-stages li:has(select) { border: 0; }
+    .round-card .round-stages select { height: 46px; padding: 0 8px; text-align: center; text-align-last: center; font-weight: 700; color: var(--accent); border: 2px solid var(--accent); border-radius: 4px; cursor: pointer; }
+    @media (min-width: 981px) and (max-height: 750px) {
+      .page-card.round-overview { padding-block: 6px; gap: 6px; }
+      body.experiment-page .round-card h4 { padding-block: 5px; }
+      .round-stages { padding-bottom: 8px; }
+      .round-stages li + li::before { margin-block: 2px; }
+    }
+    @media (min-width: 981px) and (max-width: 1440px) {
+      body:has([data-paged-step="plan"], [data-paged-step="evidence"]) .memory-partner:not(.is-dragged) { right: 4px; }
+      body:has([data-paged-step="plan"], [data-paged-step="evidence"]) .memory-partner-launcher { min-width: 44px; min-height: 56px; }
+      body:has([data-paged-step="plan"], [data-paged-step="evidence"]) .memory-partner-avatar { width: 42px; height: 56px; }
+      body:has([data-paged-step="plan"], [data-paged-step="evidence"]) .memory-partner-copy { display: none; }
+    }
+    @media (max-width: 980px) {
+      .round-overview .strategy-mode-grid { grid-template-columns: 1fr; }
+      .page-card.round-overview { padding: 10px; }
+      .round-stages > div { padding-inline: 5%; font-size: 14px; }
+      .round-card .round-stages select { padding: 0 2px; }
+    }
     .study-columns button { display: block; width: 100%; margin-block: 6px; }
     .study-columns button:not([draggable="true"]) { border-style: dashed; }
     .study-order [data-block][hidden] { display: none; }
@@ -430,18 +476,6 @@
     .analysis-summary-page .analysis-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
     .analysis-summary-page .panel-body { padding: 12px; overflow-x: auto; }
     .analysis-summary-page table th, .analysis-summary-page table td { padding: 6px 8px; }
-    .score-input-page .score-layout { grid-template-columns: 1fr; }
-    .score-input-page .score-record-list { display: none; }
-    .score-input-page .page-card { padding: 6px 8px; }
-    .score-input-page .field { margin: 0 0 5px; }
-    .score-input-page .score-table { min-width: 760px; table-layout: fixed; }
-    .score-input-page .score-table .score-dimension-col { width: 150px; }
-    .score-input-page .score-table .score-value-col { width: 150px; }
-    .score-input-page .score-table th,
-    .score-input-page .score-table td { padding: 7px 10px; font-size: 14px; line-height: 1.4; }
-    .score-input-page .score-table-wrap p { margin: 0 0 2px; font-size: 14px; line-height: 1.4; }
-    .score-input-page .score-table select { min-height: 42px; font-size: 14px; }
-    .score-input-page .score-actions { margin-top: 5px; }
     .score-history-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
     .posttest-summary-page .survey-summary { margin-bottom: 12px; }
     .survey-page .survey-shell, .quiz-page .quiz-section { gap: 10px; }
@@ -550,6 +584,7 @@
     </div>
   </header>
   <main id="main" class="main"></main>
+  <dialog id="scoreDialog" class="score-dialog" aria-labelledby="scoreTitle" aria-describedby="scorePrompt" closedby="none"></dialog>
   <script src="assets/experiment-registry.js"></script>
   <script src="assets/knowledge-post-strategy.js"></script>
   <script src="assets/strategy-results.js"></script>
@@ -897,6 +932,8 @@
         round2MidCount: 2,
         round2HighCount: 2,
         memorySeconds: 60,
+        round1MemorySeconds: 60,
+        round2MemorySeconds: 60,
         relaxSeconds: 30,
         testSeconds: null,
         leader: "",
@@ -904,11 +941,6 @@
         memberA: "",
         memberB: "",
         headband: "",
-        scoreAccuracy: 3,
-        scoreUse: 3,
-        scoreConfidence: 3,
-        scoreStrategyName: "",
-        scoreRecordViewId: "",
         conclusion: "",
         designImprove: "",
         surprise: "",
@@ -995,6 +1027,8 @@
       migrateTeamResultFields(merged.fields);
       merged.fields.stage1Strategy = "简单复述";
       [1, 2].forEach((round) => {
+        const timeField = `round${round}MemorySeconds`;
+        fields[timeField] = clamp(incoming.fields?.[timeField] ?? fields.memorySeconds, 60, 180, 60);
         const strategyField = `strategy${round}`;
         const questionStrategy = getQuestionStrategy(round, fields);
         const unmeasuredLegacyRound = !Array.isArray(savedOrder) && !incomingRecords.some((record) => Number(record.round) === round);
@@ -1194,9 +1228,6 @@
       const fields = state.fields;
       return [["提出问题/头脑风暴-个人思考", fields.brainstormIndividual], ["提出问题/头脑风暴-小组共识", fields.brainstormGroup], ["提出问题/研究问题-小组", fields.question], ["作出假设/策略1假设-个人思考", fields.hypothesis1], ["作出假设/策略1假设-小组共识", fields.hypothesis1_group], ["作出假设/策略2假设-个人思考", fields.hypothesis2], ["作出假设/策略2假设-小组共识", fields.hypothesis2_group], ["得出结论/结论-个人思考", fields.conclusion], ["得出结论/结论-小组共识", fields.conclusion_group], ["反思交流/实验设计改进-个人思考", fields.designImprove], ["反思交流/实验设计改进-小组共识", fields.designImprove_group], ["反思交流/结果意外原因-个人思考", fields.surprise], ["反思交流/结果意外原因-小组共识", fields.surprise_group], ["反思交流/适用性反思-个人思考", fields.applicability], ["反思交流/适用性反思-小组共识", fields.applicability_group]];
     }
-    function renderStrategySelect(field, value = state.fields[field], disabled = false) {
-      return `<select data-field="${field}" ${disabled ? "disabled" : ""}><option value="">未选择记忆策略</option>${MEMORY_STRATEGIES.map((strategy)=>`<option value="${strategy}" ${value === strategy ? "selected" : ""}>${strategy}</option>`).join("")}</select>`;
-    }
     function renderExperimentStrategySelect(field, value = state.fields[field], disabled = false, label = "") {
       const normalized = EXPERIMENT_STRATEGIES.includes(value) ? value : EXPERIMENT_STRATEGIES[0];
       return `<select data-field="${field}" aria-label="${label}" ${disabled ? "disabled" : ""}>${EXPERIMENT_STRATEGIES.map((strategy)=>`<option value="${strategy}" ${normalized === strategy ? "selected" : ""}>${strategy}</option>`).join("")}</select>`;
@@ -1214,6 +1245,10 @@
       normalizeCurrentStep();
       renderProgress();
       renderStep();
+      if (steps[state.currentStep].id === "evidence") {
+        const pending = getPendingScore();
+        if (pending) showScoreDialog(pending);
+      }
     }
 
     function clampStepIndex(value) {
@@ -1273,7 +1308,7 @@
         if (getPlannedItemCount(1) <= 0) return 5;
         return 6;
       }
-      if (stepId === "evidence") return hasRequiredCombinationRecords() ? 2 : 0;
+      if (stepId === "evidence") return 0;
       if (stepId === "analysis") return 0;
       if (stepId === "conclusion") return 0;
       if (stepId === "reflection") {
@@ -1330,7 +1365,7 @@
       if (stepId === "question") return hasText(fields.brainstormIndividual) && hasText(fields.brainstormGroup) && fields.strategyMatchConfirmed === true && hasQuestionPair(fields);
       if (stepId === "hypothesis") return hasText(fields.hypothesis1) && hasText(fields.hypothesis2);
       if (stepId === "plan") return studyOrderCorrect() && hasText(fields.strategy1) && hasText(fields.strategy2) && getPlannedItemCount(1) > 0 && getPlannedItemCount(2) > 0;
-      if (stepId === "evidence") return hasRequiredCombinationRecords() && Array.isArray(state.strategyScores) && state.strategyScores.length > 0;
+      if (stepId === "evidence") return hasRequiredCombinationRecords();
       if (stepId === "analysis") return Array.isArray(state.records) && state.records.length > 0;
       if (stepId === "conclusion") return hasText(fields.conclusion);
       if (stepId === "reflection") return hasText(fields.designImprove) && hasText(fields.surprise) && hasText(fields.applicability);
@@ -1387,7 +1422,7 @@
         question: 3,
         hypothesis: 2,
         plan: 8,
-        evidence: 3 + Math.ceil((state.strategyScores || []).length / 3),
+        evidence: 2 + Math.ceil((state.strategyScores || []).length / 3),
         analysis: 3,
         conclusion: 1,
         reflection: 3
@@ -1444,7 +1479,7 @@
       const next = document.getElementById("stepNextPage");
       if (stepId === "evidence" && pageIndex === 0 && !isDeveloperMode() && !hasRequiredCombinationRecords()) {
         next.disabled = true;
-        next.title = "完成两大轮测量后才能查看结果";
+        next.title = "完成两大轮测量和评分后才能查看结果";
       }
       previous?.addEventListener("click", () => {
         if (pageIndex > 0) return changeStepPage(stepId, pageIndex - 1, pageCount);
@@ -1906,7 +1941,7 @@
         { title: "第一大轮材料与难度", className: "round-plan-page", content: () => `<div class="page-card">${renderRoundPlanCard(1)}</div>` },
         { title: "第二大轮材料与难度", className: "round-plan-page", content: () => `<div class="page-card">${renderRoundPlanCard(2)}</div>` },
         { title: "实验时间参数", content: () => `<div class="page-card"><div class="compact-form-grid">
-          <label class="field">记忆时间（秒，至少 60 秒）<input type="number" min="60" max="180" data-field="memorySeconds" value="${state.fields.memorySeconds}"></label>
+          <label class="field">每小轮记忆时间<input readonly value="第一大轮 ${state.fields.round1MemorySeconds} 秒，第二大轮 ${state.fields.round2MemorySeconds} 秒"></label>
           <label class="field">放松时间（秒，至少 30 秒）<input type="number" min="30" max="180" data-field="relaxSeconds" value="${state.fields.relaxSeconds}"></label></div>
           <div class="reading-card"><h4>正式测量说明</h4><p>搜集证据时将直接使用这里设置的策略、材料、难度和时间。回忆不限时，填写完毕后点击提交。</p></div></div>` }
       ];
@@ -2014,17 +2049,19 @@
       paint();
     }
     function renderRoundOverview() {
-      const rounds = [1, 2].map(round => `<section class="reading-card"><h4>${getRoundLabel(round)}</h4><div class="round-stages">
-        ${[1, 2].map(stage => `<div><strong>${getStageLabel(stage)}${stage === 2 ? (round === 1 ? " · 策略 A" : " · 策略 B") : ""}</strong>
-          <ol><li>${stage === 1 ? "简单复述" : renderExperimentStrategySelect(`strategy${round}`, state.fields[`strategy${round}`], false, round === 1 ? "策略 A" : "策略 B")}</li><li>放松</li><li>回忆</li></ol></div>`).join("")}
+      const rounds = [1, 2].map(round => `<section class="round-card"><h4>${getRoundLabel(round)}</h4><div class="round-stages">
+        ${[1, 2].map(stage => `<div><strong>${getStageLabel(stage)}${stage === 2 ? ` · 策略 ${round}` : ""}</strong>
+          <ol><li>${stage === 1 ? "简单复述" : renderExperimentStrategySelect(`strategy${round}`, state.fields[`strategy${round}`], false, `策略 ${round}`)}</li><li>放松</li><li>回忆</li></ol></div>`).join("")}
         </div></section>`).join("");
-      return `<div class="page-card"><p>每大轮的两个小轮使用同类型、同难度、同数量的不同题目。</p>
+      return `<div class="page-card round-overview"><p>每大轮的两个小轮使用同类型、同难度、同数量的不同题目。</p>
         <div class="strategy-mode-grid">${rounds}</div><label class="field">参与者编号<input data-field="participantId" value="${escapeHtml(state.fields.participantId || state.studentId)}"></label></div>`;
     }
     function renderRoundPlanCard(round) {
       const prefix = `round${round}`;
       const strategy = round === 1 ? state.fields.strategy1 : state.fields.strategy2;
-      return `<section class="round-plan-card"><h4>${getRoundLabel(round)}实验计划</h4><p>第一小轮使用简单复述，第二小轮使用${escapeHtml(strategy)}</p><div class="field"><label>材料类型</label>${renderMaterialTypeSelect(`${prefix}MaterialType`, strategy)}</div><div class="field"><label>本轮题目总数</label><input type="text" value="${getPlannedItemCount(round)} 道" readonly></div><div class="field"><label>数量与难度调节</label><div class="difficulty-controls">${renderDifficultyControl(`${prefix}LowCount`, "初级")}${renderDifficultyControl(`${prefix}MidCount`, "中级")}${renderDifficultyControl(`${prefix}HighCount`, "高级")}</div></div></section>`;
+      return `<section class="round-plan-card"><h4>${getRoundLabel(round)}实验计划</h4><p>第一小轮使用简单复述，第二小轮使用${escapeHtml(strategy)}</p><div class="field"><label>材料类型</label>${renderMaterialTypeSelect(`${prefix}MaterialType`, strategy)}</div><div class="field"><label>本轮题目总数</label><input type="text" value="${getPlannedItemCount(round)} 道" readonly></div>
+        <div class="field"><label for="${prefix}MemorySeconds">记忆时间（秒，至少 60 秒）</label><input id="${prefix}MemorySeconds" type="number" min="60" max="180" data-field="${prefix}MemorySeconds" value="${state.fields[`${prefix}MemorySeconds`]}"></div>
+        <div class="field"><label>数量与难度调节</label><div class="difficulty-controls">${renderDifficultyControl(`${prefix}LowCount`, "初级")}${renderDifficultyControl(`${prefix}MidCount`, "中级")}${renderDifficultyControl(`${prefix}HighCount`, "高级")}</div></div></section>`;
     }
     function getRoundLabel(round) {
       return Number(round) === 2 ? "第二大轮" : "第一大轮";
@@ -2055,7 +2092,8 @@
       return BrainStrategyResults.completedRounds(state.records, state.fields.participantId || state.studentId);
     }
     function hasRequiredCombinationRecords() {
-      return getCompletedRounds().length === 2;
+      const completed = getCompletedRounds();
+      return completed.length === 2 && !getPendingScore(completed);
     }
     function renderCombinationProgress(completed) {
       return `<div class="combination-progress">${[1, 2].map((round) => {
@@ -2070,8 +2108,7 @@
     function renderEvidenceStep() {
       const pages = [
         { title: "策略记忆网页实验", className: "evidence-page", content: renderEvidenceStartPage },
-        { title: "测量结果", className: "evidence-results-page", content: renderEvidenceRoundResults },
-        { title: "长时记忆策略评分", className: "score-input-page", content: () => `<div class="page-card">${renderStrategyScoreTable()}</div>` }
+        { title: "测量结果", className: "evidence-results-page", content: renderEvidenceRoundResults }
       ];
       const scoreRecords = state.strategyScores || [];
       for (let index = 0; index < scoreRecords.length; index += 3) {
@@ -2121,14 +2158,14 @@
             <div><span>第一小轮</span><strong>简单复述</strong></div>
             <div><span>第二小轮</span><strong>${escapeHtml(strategy)}</strong></div>
             <div><span>材料与难度</span><strong>${materialPlan.materialTypeLabel} · ${formatDifficultyCounts(materialPlan.difficultyCounts)}</strong></div>
-            <div><span>每小轮用时</span><strong>记忆 ${escapeHtml(state.fields.memorySeconds)}s · 放松 ${escapeHtml(state.fields.relaxSeconds)}s · 回忆不限时</strong></div>
+            <div><span>每小轮用时</span><strong>记忆 ${state.fields[`round${round}MemorySeconds`]}s · 放松 ${escapeHtml(state.fields.relaxSeconds)}s · 回忆不限时</strong></div>
           </div>
           ${renderCombinationProgress(completed)}
         </div>
         <aside class="evidence-task-preview">
           <div><h4>操作提示</h4>
             <p>每大轮连续完成两个小轮。先用简单复述，休息 ${BETWEEN_STAGES_SECONDS} 秒后自动开始第二小轮，使用${escapeHtml(strategy)}。</p>
-            <p>第二小轮提交后保存本大轮成绩。完成两大轮后可查看结果。</p>
+            <p>每大轮结束后，请组员为本轮策略评分。完成两大轮测量和评分后可查看结果。</p>
           </div>
           <button class="btn" type="button" id="startRunBtn">${completed.length === 2 ? "重新测量" : "开始"}${roundLabel}</button>
         </aside>
@@ -2255,57 +2292,90 @@
       </div></div></div>`;
     }
     function renderScoreHistoryCard(record) {
-      return `<article class="score-record-card"><h4>${escapeHtml(record.strategyName)}</h4><p>答案准确性 ${record.scoreAccuracy}；策略利用率 ${record.scoreUse}；记忆信心度 ${record.scoreConfidence}</p><p><strong>总分：${getAdjustedScoreTotal(record)} / 15</strong></p><p>${escapeHtml(BrainPlatform.time.formatBeijing(record.createdAt))}</p><button class="btn danger" type="button" data-delete-score="${record.id}">删除</button></article>`;
+      return `<article class="score-record-card"><h4>${record.round ? getRoundLabel(record.round) + " · " : ""}${escapeHtml(record.strategyName)}</h4><p>答案准确性 ${record.scoreAccuracy}；策略利用率 ${record.scoreUse}；记忆信心度 ${record.scoreConfidence}</p><p><strong>总分：${getAdjustedScoreTotal(record)} / 15</strong></p><p>${escapeHtml(BrainPlatform.time.formatBeijing(record.createdAt))}</p><button class="btn danger" type="button" data-delete-score="${record.id}">删除</button></article>`;
     }
-    function renderScoreField(field, label) {
-      return `<div class="field"><label>${label}</label><select data-field="${field}">${[1,2,3,4,5].map((n)=>`<option value="${n}" ${Number(state.fields[field])===n ? "selected" : ""}>${n} 分</option>`).join("")}</select></div>`;
+    const scoreFields = ["scoreAccuracy", "scoreUse", "scoreConfidence"];
+    function scoresComplete(values) {
+      return scoreFields.every(key => [1, 2, 3, 4, 5].includes(values[key]));
     }
-    function renderStrategyScoreTable() {
-      const currentTotal = getScoreTotal();
-      const records = state.strategyScores || [];
-      const selectedId = state.fields.scoreRecordViewId || "";
-      const visibleRecords = selectedId ? records.filter((record)=>record.id === selectedId) : records;
-      return `<div class="score-layout">
-        <div>
-          <div class="field"><label>策略名称</label>${renderStrategySelect("scoreStrategyName")}</div>
-          <div class="score-table-wrap"><table class="score-table"><colgroup><col class="score-dimension-col"><col><col class="score-value-col"></colgroup><thead><tr><th>评分维度</th><th>水平</th><th>得分</th></tr></thead><tbody>
+    function getPendingScore(completed = getCompletedRounds()) {
+      const scores = state.strategyScores.filter(scoresComplete);
+      for (const result of completed) {
+        const { round, strategy } = result;
+        let index = scores.findIndex(score => score.round === round && score.measurementId === strategy.measurementId && score.strategyName === strategy.strategy);
+        // An old unlinked score can cover only one legacy result, never a new measurement.
+        if (index < 0 && strategy.scoreTotal !== null) {
+          index = scores.findIndex(score => !score.round && !score.measurementId && score.strategyName === strategy.strategy);
+        }
+        if (index < 0) return result;
+        scores.splice(index, 1);
+      }
+      return null;
+    }
+    function renderScoreRow(label, field, levels) {
+      return `<tr><td>${label}</td><td>${levels.map(item => `<p>${item}</p>`).join("")}</td>
+        <td><select required name="${field}" aria-label="${label}得分"><option value="">请选择</option>
+        ${[1,2,3,4,5].map(n => `<option value="${n}">${n} 分</option>`).join("")}</select></td></tr>`;
+    }
+    function showScoreDialog({ round, baseline, strategy }) {
+      const dialog = document.getElementById("scoreDialog");
+      const name = escapeHtml(strategy.strategy);
+      dialog.innerHTML = `<form>
+        <header><h3 id="scoreTitle">长时记忆策略评分 · ${getRoundLabel(round)} · ${name}</h3>
+          <div>回忆率　简单复述 ${escapeHtml(baseline.accuracy ?? "—")}%　${name} ${escapeHtml(strategy.accuracy ?? "—")}%</div>
+          <p id="scorePrompt">请你的组员将分数打在下表中</p></header>
+        <div class="score-scroll"><table class="score-table"><thead><tr><th>评分维度</th><th>水平</th><th>得分</th></tr></thead><tbody>
             ${renderScoreRow("答案准确性", "scoreAccuracy", ["5分：全部答案完全准确，无任何错误", "4分：1-2处非关键性错误（如拼写或标点轻微偏差）", "3分：3-4处错误，但关键内容保留（如古诗半句正确）", "2分：仅能回忆零碎片段（如单词首字母）", "1分：答案完全错误或空白"])}
             ${renderScoreRow("策略利用率", "scoreUse", ["5分：能高效运用记忆策略，准确回忆内容", "4分：策略使用恰当但略显常规", "3分：能通过策略回忆主要信息，但应用不够系统", "2分：回忆内容片段化，策略与信息关联性较弱", "1分：未能使用策略，与未使用策略相比差异较小"])}
             ${renderScoreRow("记忆信心度", "scoreConfidence", ["5分：确信完全掌握所有内容", "4分：对大部分内容有信心", "3分：对部分内容有信心", "2分：对回忆能力不确定", "1分：确信自己记不住"])}
-            <tr><td colspan="2"><strong>总分</strong></td><td><strong>${currentTotal}</strong></td></tr>
-          </tbody></table></div>
-          <div class="score-actions"><button class="btn" type="button" id="addStrategyScoreBtn">新增策略评分</button></div>
-        </div>
-        <div class="score-record-list">
-          ${records.length ? `<div class="field"><label>切换查看不同策略的评分结果</label><select data-field="scoreRecordViewId"><option value="" ${selectedId ? "" : "selected"}>查看全部评分记录</option>${records.map((record)=>`<option value="${record.id}" ${selectedId === record.id ? "selected" : ""}>${escapeHtml(record.strategyName)}（${getAdjustedScoreTotal(record)}分）</option>`).join("")}</select></div>` : ""}
-          ${visibleRecords.length ? visibleRecords.map((record) => `<div class="score-record-card"><h4>${escapeHtml(record.strategyName)}</h4><p>答案准确性 ${record.scoreAccuracy}；策略利用率 ${record.scoreUse}；记忆信心度 ${record.scoreConfidence}</p><p><strong>总分：${getAdjustedScoreTotal(record)} / 15</strong></p><button class="btn danger" type="button" data-delete-score="${record.id}">删除</button></div>`).join("") : `<div class="empty-state">还没有策略评分记录。完成评分后点击“新增策略评分”。</div>`}
-        </div>
-      </div>`;
-    }
-    function renderScoreRow(label, field, levels) {
-      return `<tr><td>${label}</td><td>${levels.map((item)=>`<p>${item}</p>`).join("")}</td><td><select data-field="${field}">${[1,2,3,4,5].map((n)=>`<option value="${n}" ${Number(state.fields[field])===n ? "selected" : ""}>${n} 分</option>`).join("")}</select></td></tr>`;
-    }
-    function addStrategyScoreRecord() {
-      const strategyName = state.fields.scoreStrategyName;
-      if (!MEMORY_STRATEGIES.includes(strategyName)) return alert("请先选择记忆策略。");
-      const record = {
-        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-        strategyName,
-        scoreAccuracy: Number(state.fields.scoreAccuracy) || 1,
-        scoreUse: Number(state.fields.scoreUse) || 1,
-        scoreConfidence: Number(state.fields.scoreConfidence) || 1,
-        scoreTotal: getScoreTotal(),
-        createdAt: new Date().toISOString()
+        </tbody></table></div>
+        <div class="score-actions"><strong>总分　<output></output> / 15</strong>
+          <button class="btn" type="submit" disabled>提交评分并继续</button></div>
+      </form>`;
+      const form = dialog.querySelector("form");
+      const draft = strategy.scoreDraft || {};
+      const updateTotal = () => {
+        const complete = scoresComplete(draft);
+        form.querySelector("output").textContent = complete ? getAdjustedScoreTotal(draft) : "—";
+        form.querySelector("button").disabled = !complete;
       };
-      Object.assign(record, getStudentIdentityFields());
-      state.strategyScores.push(record);
-      state.fields.scoreStrategyName = "";
-      saveState();
-      renderApp();
+      for (const field of scoreFields) form.elements[field].value = draft[field] || "";
+      updateTotal();
+      form.onchange = event => {
+        draft[event.target.name] = Number(event.target.value);
+        strategy.scoreDraft = draft;
+        updateTotal();
+        saveState();
+      };
+      dialog.oncancel = event => event.preventDefault();
+      form.onsubmit = event => {
+        event.preventDefault();
+        if (!scoresComplete(draft) || getPendingScore()?.strategy !== strategy) return;
+        const scoreTotal = getAdjustedScoreTotal(draft);
+        state.strategyScores.push({
+          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+          ...getStudentIdentityFields(), round, measurementId: strategy.measurementId,
+          strategyName: strategy.strategy, ...draft, scoreTotal, createdAt: new Date().toISOString()
+        });
+        delete strategy.scoreDraft;
+        strategy.scoreTotal = scoreTotal;
+        const attempt = state.attemptHistory.find(item => item.runId && item.runId === strategy.runId);
+        if (attempt) attempt.scoreTotal = scoreTotal;
+        saveState();
+        dialog.close();
+        renderApp();
+        document.getElementById(hasRequiredCombinationRecords() ? "stepNextPage" : "startRunBtn")?.focus();
+      };
+      dialog.showModal();
     }
     function deleteStrategyScoreRecord(id) {
-      state.strategyScores = (state.strategyScores || []).filter((record) => record.id !== id);
-      if (state.fields.scoreRecordViewId === id) state.fields.scoreRecordViewId = "";
+      const score = state.strategyScores.find(record => record.id === id);
+      if (score?.measurementId) {
+        for (const record of [...state.records, ...state.attemptHistory]) {
+          if (record.measurementId === score.measurementId && record.stage === 2) record.scoreTotal = null;
+        }
+      }
+      state.strategyScores = state.strategyScores.filter(record => record.id !== id);
       saveState();
       renderApp();
     }
@@ -2340,24 +2410,24 @@
         element.addEventListener("input", () => updateField(element, field));
         element.addEventListener("change", () => {
           updateField(element, field);
-          if (field === "memorySeconds" || field === "relaxSeconds") element.value = state.fields[field];
+          if (field.endsWith("Seconds")) element.value = state.fields[field];
         });
       });
     }
     function updateField(element, field) {
-      if (field === "memorySeconds" || field === "relaxSeconds") {
+      if (field.endsWith("Seconds")) {
         const min = Number(element.min);
         state.fields[field] = clamp(element.value, min, Number(element.max), min);
+        if (field === "round1MemorySeconds") state.fields.memorySeconds = state.fields[field];
         saveState();
         return;
       }
-      const numericScoreFields = ["scoreAccuracy", "scoreUse", "scoreConfidence"];
       const stepId = steps[state.currentStep]?.id;
       if (["strategy1", "strategy2"].includes(field) && EXPERIMENT_STRATEGIES.includes(element.value) && state.fields[field] !== element.value) {
         state.fields[`round${field.slice(-1)}MaterialType`] = RECOMMENDED_MATERIALS[element.value][0];
       }
       const blankTeamDifference = element.value === "" && /^teammate\d+Round[12](Correct|Accuracy)Difference$/.test(field);
-      const numericField = element.type === "number" || element.type === "range" || numericScoreFields.includes(field);
+      const numericField = element.type === "number" || element.type === "range";
       state.fields[field] = numericField && !blankTeamDifference ? Number(element.value) : element.value;
       if (field === "stage1Strategy") state.fields.stage1Strategy = "简单复述";
       if (field === "headband") {
@@ -2366,7 +2436,6 @@
       }
       saveState();
       if (/^round[12](Low|Mid|High)Count$/.test(field) && stepId === "plan") renderApp();
-      if ((["scoreAccuracy", "scoreUse", "scoreConfidence"].includes(field) || field === "scoreRecordViewId") && stepId === "evidence") renderApp();
     }
     function bindStepEvents(stepId) {
       bindSurveyInputs();
@@ -2451,8 +2520,6 @@
       });
     }
     function bindScoreEvents() {
-      const add = document.getElementById("addStrategyScoreBtn");
-      if (add) add.addEventListener("click", addStrategyScoreRecord);
       main.querySelectorAll("[data-delete-score]").forEach((button)=>{
         button.addEventListener("click",()=>deleteStrategyScoreRecord(button.dataset.deleteScore));
       });
@@ -2634,7 +2701,7 @@
     function showFocusPrep() { document.getElementById("focusPrep").classList.add("is-visible"); }
     function hideFocusPrep() { document.getElementById("focusPrep").classList.remove("is-visible"); }
     function startRun() {
-      if (session) return;
+      if (session || getPendingScore()) return;
       hideFocusPrep();
       const { round, strategy, materialPlan } = getNextEvidenceAssignment();
       if (!getPlannedItemCount(round)) {
@@ -2650,7 +2717,8 @@
       }
       session = {
         measurementId: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-        round, roundLabel: getRoundLabel(round), plannedStrategy: strategy, materialPlan, usedMaterialKeys
+        round, roundLabel: getRoundLabel(round), plannedStrategy: strategy, materialPlan, usedMaterialKeys,
+        memorySeconds: state.fields[`round${round}MemorySeconds`]
       };
       document.querySelector(".strategy-game")?.removeAttribute("hidden");
       enterFocusMode();
@@ -2820,7 +2888,7 @@
       taskCard.style.display = "block";
       let seconds = 0;
       if (phase === "memory") {
-        seconds = clamp(Number(state.fields.memorySeconds), 60, 180, 60);
+        seconds = session.memorySeconds;
         const memoryInstruction = MEMORY_STRATEGY_INSTRUCTIONS[session.strategy];
         const wordTip = session.materialPlan.materialType === "word" ? "<p>中文释义用于辅助记忆，回忆时不需要写出中文。</p>" : "";
         taskCard.innerHTML = `<h3>记忆阶段</h3><p class="memory-instruction">${escapeHtml(memoryInstruction)}</p><p>回忆时可按任意顺序作答。</p>${wordTip}${renderItems(session.items)}`;
@@ -2880,7 +2948,7 @@
       const correct = session.items.filter((_, index) => matches.has(index));
       const accuracy = session.items.length ? Number((correct.length / session.items.length * 100).toFixed(1)) : 0;
       const reactionTime = Math.round(performance.now() - session.recallStartedAt);
-      const record = { runId: `${session.measurementId}-${session.stage}`, measurementId: session.measurementId, participantId: state.fields.participantId || state.studentId, studentName: state.studentName, studentAge: state.studentAge, studentId: state.studentId, groupId: state.groupId, round: session.round, roundLabel: session.roundLabel, stage: session.stage, stageLabel: session.stageLabel, combinationKey: getCombinationKey(session.round, session.stage), strategy: session.strategy, materialType: session.materialPlan.materialType, materialTypeLabel: session.materialPlan.materialTypeLabel, difficultyCounts: structuredClone(session.materialPlan.difficultyCounts), difficultySummary: formatDifficultyCounts(session.materialPlan.difficultyCounts), itemCount: session.items.length, itemDetails: structuredClone(session.items), memorySeconds: state.fields.memorySeconds, relaxSeconds: state.fields.relaxSeconds, testSeconds: null, items: session.items.map((item) => item.display).join("；"), recall, orderRequired: false, correctItems: correct.map((item) => item.display).join("；"), correctCount: correct.length, accuracy, reactionTime, headband, scoreTotal: getScoreTotal(), createdAt: new Date().toISOString() };
+      const record = { runId: `${session.measurementId}-${session.stage}`, measurementId: session.measurementId, participantId: state.fields.participantId || state.studentId, studentName: state.studentName, studentAge: state.studentAge, studentId: state.studentId, groupId: state.groupId, round: session.round, roundLabel: session.roundLabel, stage: session.stage, stageLabel: session.stageLabel, combinationKey: getCombinationKey(session.round, session.stage), strategy: session.strategy, materialType: session.materialPlan.materialType, materialTypeLabel: session.materialPlan.materialTypeLabel, difficultyCounts: structuredClone(session.materialPlan.difficultyCounts), difficultySummary: formatDifficultyCounts(session.materialPlan.difficultyCounts), itemCount: session.items.length, itemDetails: structuredClone(session.items), memorySeconds: session.memorySeconds, relaxSeconds: state.fields.relaxSeconds, testSeconds: null, items: session.items.map((item) => item.display).join("；"), recall, orderRequired: false, correctItems: correct.map((item) => item.display).join("；"), correctCount: correct.length, accuracy, reactionTime, headband, scoreTotal: null, createdAt: new Date().toISOString() };
       Object.assign(record, getStudentIdentityFields());
       if (session.stage === 1) {
         session.baseline = record;
@@ -2892,11 +2960,9 @@
         saveLatestCombinationRecord(state.records, result);
       }
       saveState();
-      const finished = session;
       session = null;
       exitFocusMode();
       renderApp();
-      alert(`${finished.roundLabel}已保存。简单复述回忆率 ${finished.baseline.accuracy}%，${finished.strategy}回忆率 ${accuracy}%。`);
     }
     function normalizeRecallValue(value, type) {
       const text = String(value || "").trim();
@@ -2955,7 +3021,6 @@
     async function enterFocusMode() { window.scrollTo(0, 0); document.body.classList.add("is-focus-mode"); try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch (event) {} }
     async function exitFocusMode() { document.body.classList.remove("is-focus-mode"); try { if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen(); } catch (event) {} }
     function clamp(value, min, max, fallback) { const number = Number(value); if (!Number.isFinite(number)) return fallback; return Math.min(max, Math.max(min, number)); }
-    function getScoreTotal() { return Number(state.fields.scoreAccuracy||0)+Number(state.fields.scoreUse||0)+Number(state.fields.scoreConfidence||0); }
     function getAdjustedScoreTotal(record = {}) { return Number(record.scoreAccuracy||0)+Number(record.scoreUse||0)+Number(record.scoreConfidence||0); }
     function summarizeRecords() {
       const groups = new Map();
@@ -2974,7 +3039,7 @@
       const combinationResult = summary.map((item)=>`${item.displayLabel}：平均正确数${item.avgCorrect}，平均回忆率${item.avgAccuracy}%`).join("；");
       const sheets = [
         ["基本信息", [["项目","内容"],["实验","改善长时记忆的策略有哪些"],["学号",state.studentId],["姓名",state.studentName || ""],["班级",state.className || ""],["小组",state.groupName || state.groupId || ""],["学生姓名",state.studentName || ""],["学生年龄",state.studentAge || ""],["学生编号",state.studentId],["小组编号",state.groupId],["实验时间",BrainPlatform.time.formatBeijing(state.savedAt)],["导出时间",BrainPlatform.time.formatBeijing(new Date())]]],
-        ["实验过程", [["字段","内容"], ...getThinkingRows(), ["研究问题",state.fields.question],["材料策略匹配选择",formatMatchSelections()],["材料策略匹配是否成功",state.fields.strategyMatchConfirmed ? "是" : "否"],["策略1假设",state.fields.hypothesis1],["策略2假设",state.fields.hypothesis2],["第一轮第一阶段", "简单复述"],["第一轮第二阶段",state.fields.strategy1],["第一轮材料类型",getRoundMaterialPlan(1).materialTypeLabel],["第一轮难度数量",formatDifficultyCounts(getRoundMaterialPlan(1).difficultyCounts)],["第一轮题目总数",getPlannedItemCount(1)],["第二轮第一阶段", "简单复述"],["第二轮第二阶段",state.fields.strategy2],["第二轮材料类型",getRoundMaterialPlan(2).materialTypeLabel],["第二轮难度数量",formatDifficultyCounts(getRoundMaterialPlan(2).difficultyCounts)],["第二轮题目总数",getPlannedItemCount(2)],["两大轮完成情况",hasRequiredCombinationRecords() ? "已全部完成" : "尚未全部完成"],["轮次阶段结果",combinationResult],["记忆时间s",state.fields.memorySeconds],["放松时间s",state.fields.relaxSeconds],["回忆时间","不限时"],["组长",state.fields.leader],["记录员",state.fields.recorder],["组员A",state.fields.memberA],["组员B",state.fields.memberB],["头环观察",getHeadbandObservation()],["结论",state.fields.conclusion],["设计改进",state.fields.designImprove],["结果意外原因",state.fields.surprise],["适用性反思",state.fields.applicability]]],
+        ["实验过程", [["字段","内容"], ...getThinkingRows(), ["研究问题",state.fields.question],["材料策略匹配选择",formatMatchSelections()],["材料策略匹配是否成功",state.fields.strategyMatchConfirmed ? "是" : "否"],["策略1假设",state.fields.hypothesis1],["策略2假设",state.fields.hypothesis2],["第一轮第一阶段", "简单复述"],["第一轮第二阶段",state.fields.strategy1],["第一轮材料类型",getRoundMaterialPlan(1).materialTypeLabel],["第一轮难度数量",formatDifficultyCounts(getRoundMaterialPlan(1).difficultyCounts)],["第一轮题目总数",getPlannedItemCount(1)],["第二轮第一阶段", "简单复述"],["第二轮第二阶段",state.fields.strategy2],["第二轮材料类型",getRoundMaterialPlan(2).materialTypeLabel],["第二轮难度数量",formatDifficultyCounts(getRoundMaterialPlan(2).difficultyCounts)],["第二轮题目总数",getPlannedItemCount(2)],["两大轮完成情况",hasRequiredCombinationRecords() ? "已全部完成" : "尚未全部完成"],["轮次阶段结果",combinationResult],["第一大轮记忆时间s",state.fields.round1MemorySeconds],["第二大轮记忆时间s",state.fields.round2MemorySeconds],["放松时间s",state.fields.relaxSeconds],["回忆时间","不限时"],["组长",state.fields.leader],["记录员",state.fields.recorder],["组员A",state.fields.memberA],["组员B",state.fields.memberB],["头环观察",getHeadbandObservation()],["结论",state.fields.conclusion],["设计改进",state.fields.designImprove],["结果意外原因",state.fields.surprise],["适用性反思",state.fields.applicability]]],
         ["测试明细", [["学号","姓名","班级","小组","学生姓名","学生年龄","学生编号","小组编号","实验轮次","实验阶段","使用策略","组合标识","材料类型","难度数量","结构化题目明细","题目总数","记忆时间s","放松或历史找不同时间s","回忆时限","题目","学生回答","正确项目","正确数","回忆率","找不同命中","找不同点击","反应时ms","头环观察","评分总分","记录时间"], ...state.records.map((r)=>[r.studentId,r.studentName || "",r.className || "",r.groupName || r.groupId || "",r.studentName || "",r.studentAge || "",r.studentId,r.groupId,r.roundLabel || (r.round ? getRoundLabel(r.round) : ""),r.stageLabel || (r.stage ? getStageLabel(r.stage) : ""),r.strategy,r.combinationKey || getRecordCombinationKey(r),MATERIAL_TYPE_LABELS[r.materialType] || r.materialTypeLabel || r.materialType,r.difficultySummary || formatDifficultyCounts(r.difficultyCounts),JSON.stringify(r.itemDetails || []),r.itemCount,r.memorySeconds,r.relaxSeconds ?? r.puzzleSeconds,r.relaxSeconds != null ? "不限时" : r.testSeconds,r.items,r.recall,r.correctItems,r.correctCount,`${r.accuracy}%`,r.puzzleHits ?? "",r.puzzleAttempts ?? "",r.reactionTime,r.headband,r.scoreTotal,BrainPlatform.time.formatBeijing(r.createdAt)])]],
         ["全部测试历史", [["测试序号","运行ID","学号","姓名","班级","小组","实验轮次","实验阶段","使用策略","组合标识","材料类型","难度数量","题目总数","记忆时间s","放松或历史找不同时间s","回忆时限","题目","学生回答","正确项目","正确数","回忆率","反应时ms","记录时间"], ...attemptHistory.map((r,index)=>[index+1,r.runId || "",r.studentId,r.studentName || "",r.className || "",r.groupName || r.groupId || "",r.roundLabel || (r.round ? getRoundLabel(r.round) : ""),r.stageLabel || (r.stage ? getStageLabel(r.stage) : ""),r.strategy,r.combinationKey || getRecordCombinationKey(r),MATERIAL_TYPE_LABELS[r.materialType] || r.materialTypeLabel || r.materialType,r.difficultySummary || formatDifficultyCounts(r.difficultyCounts),r.itemCount,r.memorySeconds,r.relaxSeconds ?? r.puzzleSeconds,r.relaxSeconds != null ? "不限时" : r.testSeconds,r.items,r.recall,r.correctItems,r.correctCount,`${r.accuracy}%`,r.reactionTime,BrainPlatform.time.formatBeijing(r.createdAt)])]],
         ["轮次阶段汇总", [["实验轮次","实验阶段","使用策略","组合标识","次数","平均正确数","平均回忆率","平均反应时ms","头环观察结果"], ...summary.map((item)=>[item.roundLabel,item.stageLabel,item.strategy,item.combinationKey,item.count,item.avgCorrect,`${item.avgAccuracy}%`,item.avgRt,item.headbandSummary || ""])],

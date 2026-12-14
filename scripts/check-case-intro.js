@@ -116,7 +116,12 @@ assert(!index.includes("caseDialog"), "旧案件确认弹窗仍然存在。");
 assert(index.includes('briefingSeenKey = platform.storage.scopedKey("briefing-seen-v1")'), "卷宗开场观看状态必须按学生保存。");
 assert(index.includes('briefingSkip.hidden = localStorage.getItem(briefingSeenKey) !== "true"'), "首次进入卷宗不得跳过剧情。");
 assert(index.includes('briefingSkip.addEventListener("click"') && index.includes('white-space: pre-line'), "卷宗台词必须分行播放并支持再次进入时跳过。");
-assert(duel.includes("button('start', '开始教学')") && duel.includes('.intro-card .actions > .btn:only-child { margin-left:0; }'), "对决教学按钮须位于左下角。");
+assert(duel.includes("button('start', '开始教学') + button('start-direct', '已完成教学，直接开始'") &&
+  duel.includes("await start(action === 'start' ? 0 : 1)") && duel.includes("roundNumber = firstRound"), "对决底部须左侧开始教学、右侧直接进入正式第一轮。");
+assert(duel.includes("action === 'finish' && roundNumber === 1") && duel.includes("再来一轮可能可以获得奖品哦！<br>是否要结束任务？") &&
+  duel.includes("button('close-dialog', '否'") && duel.includes("button('confirm-finish', '是')"), "仅首轮结束任务须先确认。");
+assert(duel.includes("roundDetails(roundData, false)") && duel.includes("completedRounds.filter(round => !round.practice)") &&
+  duel.includes("roundDetails(round, true)"), "本轮明细只显示计分相关信息，任务回顾汇总全部正式轮次。");
 assert(duel.includes("['','第一轮','第二轮','第三轮'][roundNumber]") && !duel.includes("' · 初次学习'"), "正式对决左上角须直接显示轮次。");
 assert(duel.includes("roundNumber === 3 ? button('finish', '完成任务')") && !duel.includes('makeRound(4,formId)'), "名侦探对决最多三轮正式任务。");
 assert(duel.includes("roundNumber === 0 ? '<dialog id=\"scoring-dialog\">") && duel.includes("button('acknowledge-scoring', '我知道了')"), "积分弹窗只在四题教程中显示。");
