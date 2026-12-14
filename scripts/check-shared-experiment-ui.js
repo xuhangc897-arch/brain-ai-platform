@@ -204,7 +204,25 @@ assert(!sharedExperimentTheme.includes("has-virtual-agent .question-page-actions
 assert(sharedExperimentTheme.includes("has-virtual-agent .evidence-page .actions"), "evidence actions must retain their existing virtual-agent spacing");
 
 const strategies = source("strategies.html");
-assert(strategies.includes("plan: 7") && !strategies.includes('title: "材料五：突袭测试与结果"'), "strategy plan pagination must contain seven pages with one material-five page");
+assert(strategies.includes("plan: 8") && !strategies.includes('title: "材料五：突袭测试与结果"'), "strategy plan pagination must contain eight pages with one material-five reading page and one sorting page");
+assert(/title: "材料五：主动提取实验设计"[^\n]+\n\s*\{ title: "还原两组实验步骤", content: renderStudyOrder \}/.test(strategies), "sorting must immediately follow the material-five reading");
+const studyBoardStart = strategies.indexOf("function studyOrderCorrect()");
+const studyBoardSource = strategies.slice(strategies.indexOf("const STUDY_BLOCKS"), strategies.indexOf("const RECOMMENDED_MATERIALS")) +
+  strategies.slice(studyBoardStart, strategies.indexOf("function renderStudyOrder()", studyBoardStart));
+const studyBoard = { state: { fields: { studyOrder: [] } } };
+vm.runInNewContext(studyBoardSource, studyBoard);
+for (const [order, correct] of [
+  [[null, null, null, null, null, null], false],
+  [[2, 3, 0, 5, 1, null], false],
+  [[2, 1, 0, 5, 3, 4], false],
+  [[0, 3, 2, 5, 1, 4], false],
+  [[2, 3, 0, 2, 1, 4], false],
+  [[2, 3, 0, 5, 1, 4], true],
+  [[5, 3, 4, 2, 1, 0], true]
+]) {
+  studyBoard.state.fields.studyOrder = order;
+  assert.strictEqual(studyBoard.studyOrderCorrect(), correct, "both columns must have the correct order and consume six distinct blocks");
+}
 assert(strategies.includes(".plan-reading-page { font-size: 18px; line-height: 1.8; }"), "strategy plan must use shared reading typography");
 assert(/\.material-match-page \.reading-card p \{[^}]*font-size: 17px; line-height: 1\.7;/.test(strategies), "strategy matching must use the enlarged reading typography");
 const strategyInteractions = strategies.slice(strategies.indexOf("function bindQuestionStrategyEvents()"), strategies.indexOf("function bindGameEvents()"));
@@ -215,13 +233,16 @@ vm.runInNewContext(strategies.slice(strategies.indexOf("function hasQuestionPair
   state: { fields: { questionStrategy: "主动回忆", questionStrategy2: "情景关联" } },
   escapeHtml: String, renderInquiryScaffold: () => "", renderStrategyChoice: () => ""
 }));
-assert.strictEqual((strategyQuestion.renderResearchQuestionPage().match(/data-question-slot=/g) || []).length, 2, "research question needs two drop targets");
+const researchQuestionHtml = strategyQuestion.renderResearchQuestionPage();
+assert.strictEqual((researchQuestionHtml.match(/data-question-slot=/g) || []).length, 2, "research question needs two drop targets");
+assert(researchQuestionHtml.indexOf("相比简单复述，") < researchQuestionHtml.indexOf("data-question-slot=") && researchQuestionHtml.includes("相比简单复述，"), "the research question must start with the control comparison");
 for (const [second, valid] of [["", false], ["主动回忆", false], ["情景关联", true]]) {
   assert.strictEqual(strategyQuestion.hasQuestionPair({ questionStrategy: "主动回忆", questionStrategy2: second }), valid);
 }
 assert(strategies.includes("accent-color: var(--primary)") && strategies.includes("::-webkit-slider-thumb") && strategies.includes("::-moz-range-thumb"), "strategy difficulty sliders must use the active theme color");
 assert(strategies.includes("思考：为什么有的材料适合一种策略，而有的材料适合另一种策略？"), "strategy recommendation must include the reflection prompt");
-assert(strategies.includes("中文释义用于辅助记忆，回忆时不需要写出中文。") && strategies.match(/回忆时需要按顺序写出。/g)?.length >= 2, "strategy memory and recall must explain ordered English-only responses");
+assert(strategies.includes("中文释义用于辅助记忆，回忆时不需要写出中文。") && strategies.includes("作答顺序不限"), "strategy memory and recall must explain English-only responses and free order");
+assert(strategies.includes("各项答案之间可用逗号（中文或英文均可）、顿号、空格或换行分隔。") && strategies.includes('aria-describedby="recallInstructions"'), "recall must show the supported separators alongside the input");
 assert(strategies.includes('html[data-theme="archive"] body.experiment-page .combination-progress-item:not(.is-complete)') && strategies.includes('html[data-theme="archive"] body.experiment-page .memory-item') && strategies.includes('html[data-theme="archive"] body.experiment-page .quiz-card p'), "strategy archive screens must replace blue accents");
 const strategyPageSource = strategies.slice(strategies.indexOf("function getStepPageCount(stepId)"), strategies.indexOf("function renderPagedStep(stepId, pages)")) +
   strategies.slice(strategies.indexOf("function renderEvidenceStep()"), strategies.indexOf("function getNextEvidenceAssignment()"));
@@ -234,14 +255,82 @@ for (const [attemptCount, scoreCount] of [[0, 0], [4, 1], [7, 4]]) {
   vm.runInNewContext(strategyPageSource, context);
   const pages = vm.runInNewContext('renderEvidenceStep()', context);
   assert.strictEqual(pages[2].title, "长时记忆策略评分", "strategy scoring must remain evidence page three");
+  assert.strictEqual(pages.length, 3 + Math.ceil(scoreCount / 3), "individual attempts must not add result pages");
   assert.strictEqual(pages.length, vm.runInNewContext('getStepPageCount("evidence")', context), "strategy evidence page count must match its rendered pages");
 }
 const strategyScoringSource = strategies.slice(strategies.indexOf("function normalizeRecallValue(value, type)"), strategies.indexOf("function updateGameUi(totalSeconds)"));
-const scoringContext = { items: [{ answer: "cat", type: "word" }, { answer: "dog", type: "word" }] };
-vm.runInNewContext(strategyScoringSource, scoringContext);
-assert.strictEqual(vm.runInNewContext('scoreRecall(["cat", "dog"], items).length', scoringContext), 2);
-assert.strictEqual(vm.runInNewContext('scoreRecall(["dog", "cat"], items).length', scoringContext), 0, "reordered responses must not score as correct");
-assert.strictEqual(vm.runInNewContext('scoreRecall(["", "dog"], items).length', scoringContext), 1, "blank recall slots must preserve later positions");
+const resultCardSource = strategies.slice(strategies.indexOf("function renderStrategyRecallDetails("), strategies.indexOf("const TEAM_ROUND_METRICS"));
+const scoringContext = {
+  getRecordMaterialDetails: (record) => record.itemDetails,
+  getRoundLabel: () => "",
+  getStageLabel: () => "",
+  formatDifficultyCounts: () => "",
+  MATERIAL_TYPE_LABELS: { word: "英文单词" },
+  BrainPlatform: { time: { formatBeijing: () => "" } },
+  state: { fields: {}, studentId: "test" },
+  escapeHtml: (value) => String(value ?? "").replaceAll("<", "&lt;")
+};
+vm.runInNewContext(strategyScoringSource + resultCardSource, scoringContext);
+const words = ["cat", "dog", "book", "chair", "bridge"].map((answer) => ({ answer, type: "word" }));
+const idioms = ["山清水秀", "欢天喜地", "七上八下"].map((answer) => ({ answer, type: "idiom" }));
+const poems = ["海内存知己。", "落红不是无情物。", "床前明月光，疑是地上霜。", "山重水复疑无路，柳暗花明又一村。"].map((answer) => ({ answer, type: "poem" }));
+const score = (recall, items) => Array.from(scoringContext.scoreRecall(recall, items), ([index, response]) => [index, response]);
+assert.deepStrictEqual(score("ＢＲＩＤＧＥ，dog、book chair\ncat,cat", words), [[4, "ＢＲＩＤＧＥ"], [1, "dog"], [2, "book"], [3, "chair"], [0, "cat"]]);
+assert.deepStrictEqual(score("catastrophe doggy 123cat book2", words), [], "substrings and extra letters or digits must not count");
+assert.deepStrictEqual(score("欢天喜地　七上八下，山清水秀、山清水秀", idioms).map(([index]) => index), [1, 2, 0]);
+assert.deepStrictEqual(score("床前明月光, 疑是地上霜、落红不是无情物\n山重水复疑无路柳暗花明又一村；海内存知己", poems).map(([index]) => index), [2, 1, 3, 0]);
+assert.deepStrictEqual(score("床前明月光、疑是地上霜\n床前明月光 疑是地上霜", poems), [[2, "床前明月光、疑是地上霜"]], "a complete poem may use separators, and repeated answers count only once");
+assert.deepStrictEqual(score("疑是地上霜，床前明月光；山重水复疑无路", poems), [], "reversing or omitting the halves of a poem does not complete that answer");
+assert.deepStrictEqual(score("", words), [], "empty input has no matches");
+const resultCard = (orderRequired, recall) => scoringContext.renderStrategyRecallDetails({ orderRequired, recall, itemDetails: words.slice(0, 2), materialType: "word" });
+assert.strictEqual((resultCard(false, "dog\ncat").match(/trial-result-row is-correct/g) || []).length, 2, "the result card must use unordered scoring for free recall");
+assert.strictEqual((resultCard(true, "dog；cat").match(/trial-result-row is-correct/g) || []).length, 0, "ordered historical records must keep their original result detail");
+assert(resultCard(false, "<dog>").includes("&lt;dog>"), "the result card must escape the original submission");
+
+const strategyResultsWindow = {};
+vm.runInNewContext(source("assets/strategy-results.js"), { window: strategyResultsWindow });
+const roundResultsContext = {
+  ...scoringContext,
+  BrainStrategyResults: strategyResultsWindow.BrainStrategyResults,
+  getRoundLabel: (round) => round === 1 ? "第一大轮" : "第二大轮",
+  state: {
+    studentId: "test",
+    fields: { teammate1Id: "2049", teammate1Round1CorrectDifference: 0, teammate1Round1AccuracyDifference: -16.7, teammate1AvgCorrect: 99 },
+    records: [],
+    attemptHistory: [{ strategy: "旧测量" }]
+  }
+};
+roundResultsContext.getCompletedRounds = () => roundResultsContext.BrainStrategyResults.completedRounds(roundResultsContext.state.records, "test");
+const roundResultsSource = strategies.slice(strategies.indexOf("function renderEvidenceRoundResults("), strategies.indexOf("function getNextEvidenceAssignment()")) +
+  strategies.slice(strategies.indexOf("const TEAM_ROUND_METRICS"), strategies.indexOf("function getSystemInfoSheet(")) +
+  strategies.slice(strategies.indexOf("function renderAnalysisSummaryPage()"), strategies.indexOf("function renderScoreHistoryCard("));
+vm.runInNewContext(strategyScoringSource + resultCardSource + roundResultsSource, roundResultsContext);
+function roundPair(round, firstScore, secondScore) {
+  return [firstScore, secondScore].map((correctCount, index) => ({
+    round, stage: index + 1, studentId: "test", participantId: "test", measurementId: `run-${round}`,
+    strategy: index ? (round === 1 ? "情景关联" : "主动回忆") : "简单复述",
+    materialType: "word", itemCount: 6, correctCount, itemDetails: [], difficultyCounts: { low: 2, mid: 2, high: 2 }
+  }));
+}
+roundResultsContext.state.records = [...roundPair(1, 2, 1), ...roundPair(2, 4, 4)];
+const roundCards = roundResultsContext.renderEvidenceRoundResults();
+assert.strictEqual((roundCards.match(/class="run-result-card"/g) || []).length, 2, "evidence must display one card per main round");
+assert.match(roundCards, /<h4>第一大轮<\/h4>[\s\S]+<h4>第二大轮<\/h4>/);
+assert(!roundCards.includes("旧测量") && !roundCards.includes("第一小轮"), "retakes and individual small rounds must not appear as separate cards");
+const differenceSummary = roundResultsContext.renderAnalysisSummaryPage();
+assert.match(differenceSummary, /第一大轮[\s\S]+<strong>-1<\/strong>[\s\S]+<strong>-16\.7<\/strong>/, "differences must use the original paired correct counts");
+assert.match(differenceSummary, /第二大轮[\s\S]+<strong>0<\/strong>[\s\S]+<strong>0<\/strong>/, "zero is a valid difference");
+assert(!/平均|bar-|chart/.test(differenceSummary), "analysis shows paired differences without averages or bars");
+const groupTable = roundResultsContext.renderTeamResultTable();
+assert.match(groupTable, /teammate1Round1CorrectDifference" value="0"/);
+assert.match(groupTable, /teammate1Round1AccuracyDifference" value="-16\.7"/);
+assert.match(groupTable, /teammate1Round2AccuracyDifference" value=""/);
+assert(!/平均|99/.test(groupTable), "legacy averages cannot be used as teammate differences");
+const [, groupRows] = JSON.parse(JSON.stringify(roundResultsContext.getTeamResultSheet()));
+assert.deepStrictEqual(groupRows[1], ["本人", "test", -1, -16.7, 0, 0]);
+assert.deepStrictEqual(groupRows[2], ["组员1", "2049", 0, -16.7, "", ""]);
+roundResultsContext.state.records = roundPair(1, 2, 1).slice(0, 1);
+assert.strictEqual((roundResultsContext.renderAnalysisSummaryPage().match(/待完成测量/g) || []).length, 2, "unpaired records must not appear as zero differences");
 
 for (const file of [
   "cloudfunctions/generateLearningDiagnosis/index.js",

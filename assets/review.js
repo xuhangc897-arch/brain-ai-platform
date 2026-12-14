@@ -362,7 +362,7 @@
     const differences = completed.map(({ round, strategy, correctDifference, accuracyDifference }) =>
       `第${round}大轮（${strategy.strategy}）：正确数差 ${signed(correctDifference)} 题，回忆率差 ${signed(accuracyDifference)} 个百分点`).join("；");
     const observation = fields.headbandSkipped ? "没用头环" : fields.headband;
-    const materialLabels = { word: "英文单词", poem: "古诗", idiom: "中文词语/成语", code: "数字字母串（历史记录）", formula: "公式（历史记录）" };
+    const materialLabels = { word: "英文单词", poem: "古诗", idiom: "四字成语", code: "数字字母串（历史记录）", formula: "公式（历史记录）" };
     const roundPlanText = (round) => {
       const prefix = `round${round}`;
       const type = fields[`${prefix}MaterialType`] || fields.materialType || "";
@@ -373,6 +373,9 @@
       return `第${round === 1 ? "一" : "二"}轮：简单复述 vs ${safe(strategy)}；材料：${materialLabels[type] || safe(type)}；初级${low}题、中级${mid}题、高级${high}题，共${low + mid + high}题`;
     };
     const experimentPlan = `${roundPlanText(1)}；${roundPlanText(2)}`;
+    const timing = fields.relaxSeconds != null
+      ? `记忆 ${safe(fields.memorySeconds)} 秒，放松 ${safe(fields.relaxSeconds)} 秒，回忆不限时`
+      : `找不同 ${safe(fields.puzzleSeconds)} 秒，测试 ${safe(fields.testSeconds)} 秒`;
     const bestResult = summary.filter((item) => item.sampleCount > 0)
       .reduce((best, item) => !best || item.value > best.value ? item : best, null);
     const groupedResult = summary.map((item) => `${item.label}：${item.resultText}`).join("；") || "暂未填写";
@@ -389,7 +392,7 @@
       steps: [
         ["提出问题", questionThought],
         ["作出假设", hypothesisThought],
-        ["制定计划", `${experimentPlan}；找不同 ${safe(fields.puzzleSeconds)} 秒；测试 ${safe(fields.testSeconds)} 秒。`],
+        ["制定计划", `${experimentPlan}；${timing}。`],
         ["搜集证据", `${completionText}，共记录 ${count(records)} 条记忆策略数据。`],
         ["处理信息", observation],
         ["得出结论", conclusionThought]

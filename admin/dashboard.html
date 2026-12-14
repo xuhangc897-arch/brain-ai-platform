@@ -2463,7 +2463,7 @@
       const records = Array.isArray(base.state.records) ? base.state.records : [];
       const strategyScores = Array.isArray(base.state.strategyScores) ? base.state.strategyScores : [];
       const fields = base.fields || {};
-      const materialLabels = { word: "英文单词", poem: "古诗", idiom: "中文词语/成语", code: "数字字母串（历史记录）", formula: "公式（历史记录）" };
+      const materialLabels = { word: "英文单词", poem: "古诗", idiom: "四字成语", code: "数字字母串（历史记录）", formula: "公式（历史记录）" };
       const getRoundPlan = (round) => {
         const prefix = `round${round}`;
         const materialType = fields[`${prefix}MaterialType`] || fields.materialType || "";
@@ -2490,12 +2490,12 @@
         group.reactionTime += Number(record.reactionTime) || 0;
       });
       const planSheet = [`${base.studentLabel}-实验计划`, [
-        ["实验轮次", "第一阶段策略", "第二阶段策略", "材料类型", "初级数量", "中级数量", "高级数量", "题目总数", "记忆时间s", "找不同时间s", "测试时间s"],
-        ["第一轮", "简单复述", fields.strategy1 || "", getRoundPlan(1).materialLabel, getRoundPlan(1).low, getRoundPlan(1).mid, getRoundPlan(1).high, getRoundPlan(1).total, fields.memorySeconds, fields.puzzleSeconds, fields.testSeconds],
-        ["第二轮", "简单复述", fields.strategy2 || "", getRoundPlan(2).materialLabel, getRoundPlan(2).low, getRoundPlan(2).mid, getRoundPlan(2).high, getRoundPlan(2).total, fields.memorySeconds, fields.puzzleSeconds, fields.testSeconds]
+        ["实验轮次", "第一阶段策略", "第二阶段策略", "材料类型", "初级数量", "中级数量", "高级数量", "题目总数", "记忆时间s", "放松或历史找不同时间s", "回忆时限"],
+        ["第一轮", "简单复述", fields.strategy1 || "", getRoundPlan(1).materialLabel, getRoundPlan(1).low, getRoundPlan(1).mid, getRoundPlan(1).high, getRoundPlan(1).total, fields.memorySeconds, fields.relaxSeconds ?? fields.puzzleSeconds, fields.relaxSeconds != null ? "不限时" : fields.testSeconds],
+        ["第二轮", "简单复述", fields.strategy2 || "", getRoundPlan(2).materialLabel, getRoundPlan(2).low, getRoundPlan(2).mid, getRoundPlan(2).high, getRoundPlan(2).total, fields.memorySeconds, fields.relaxSeconds ?? fields.puzzleSeconds, fields.relaxSeconds != null ? "不限时" : fields.testSeconds]
       ]];
       const detailSheet = [`${base.studentLabel}-测试明细`, [
-        ["学号", "姓名", "班级", "小组", "实验轮次", "实验阶段", "使用策略", "组合标识", "材料类型", "难度数量", "结构化题目明细", "题目总数", "记忆时间s", "找不同时间s", "测试时间s", "题目", "学生回答", "正确项目", "正确数", "回忆率", "找不同命中", "找不同点击", "反应时ms", "头环观察", "评分总分", "记录时间"],
+        ["学号", "姓名", "班级", "小组", "实验轮次", "实验阶段", "使用策略", "组合标识", "材料类型", "难度数量", "结构化题目明细", "题目总数", "记忆时间s", "放松或历史找不同时间s", "回忆时限", "题目", "学生回答", "正确项目", "正确数", "回忆率", "找不同命中", "找不同点击", "反应时ms", "头环观察", "评分总分", "记录时间"],
         ...records.map((record) => [
           record.studentId,
           record.studentName || "",
@@ -2505,20 +2505,20 @@
           getStageLabel(record),
           record.strategy,
           record.combinationKey || (record.round && record.stage ? `${record.round}-${record.stage}` : ""),
-          record.materialTypeLabel || materialLabels[record.materialType] || record.materialType,
+          materialLabels[record.materialType] || record.materialTypeLabel || record.materialType,
           record.difficultySummary || formatDifficultyCounts(record.difficultyCounts),
           JSON.stringify(record.itemDetails || []),
           record.itemCount,
           record.memorySeconds,
-          record.puzzleSeconds,
-          record.testSeconds,
+          record.relaxSeconds ?? record.puzzleSeconds,
+          record.relaxSeconds != null ? "不限时" : record.testSeconds,
           record.items,
           record.recall,
           record.correctItems,
           record.correctCount,
           `${record.accuracy}%`,
-          record.puzzleHits || 0,
-          record.puzzleAttempts || 0,
+          record.puzzleHits ?? "",
+          record.puzzleAttempts ?? "",
           record.reactionTime,
           record.headband,
           record.scoreTotal,
@@ -2594,7 +2594,7 @@
     }
 
     function buildStrategyAttemptHistorySheet(attempts) {
-      const materialLabels = { word: "英文单词", poem: "古诗", idiom: "中文词语/成语", code: "数字字母串（历史记录）", formula: "公式（历史记录）" };
+      const materialLabels = { word: "英文单词", poem: "古诗", idiom: "四字成语", code: "数字字母串（历史记录）", formula: "公式（历史记录）" };
       return ["实验四-全部测试历史", [
         ["测试序号", "运行ID", "学号", "姓名", "班级", "小组", "实验轮次", "实验阶段", "使用策略", "组合标识", "材料类型", "难度数量", "题目总数", "题目", "学生回答", "正确项目", "正确数", "回忆率", "反应时ms", "记录时间", "CloudBase上传时间", "客户端记录ID"],
         ...attempts.map((record, index) => [
@@ -2608,7 +2608,7 @@
           record.stageLabel || (Number(record.stage) === 1 ? "第一阶段" : Number(record.stage) === 2 ? "第二阶段" : ""),
           record.strategy || "",
           record.combinationKey || (record.round && record.stage ? `${record.round}-${record.stage}` : ""),
-          record.materialTypeLabel || materialLabels[record.materialType] || record.materialType || "",
+          materialLabels[record.materialType] || record.materialTypeLabel || record.materialType || "",
           record.difficultySummary || "",
           record.itemCount || "",
           record.items || "",
