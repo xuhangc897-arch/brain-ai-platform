@@ -204,7 +204,21 @@ assert(!sharedExperimentTheme.includes("has-virtual-agent .question-page-actions
 assert(sharedExperimentTheme.includes("has-virtual-agent .evidence-page .actions"), "evidence actions must retain their existing virtual-agent spacing");
 
 const strategies = source("strategies.html");
-assert(strategies.includes("plan: 8") && !strategies.includes('title: "材料五：突袭测试与结果"'), "strategy plan pagination must contain eight pages with one material-five reading page and one sorting page");
+assert(strategies.includes("plan: 7") && !strategies.includes('title: "材料五：突袭测试与结果"'), "strategy plan pagination must contain seven pages");
+const strategyPlan = {
+  state: { fields: { strategy1: "情景关联", strategy2: "主动回忆", round1MemorySeconds: 65, round2MemorySeconds: 95, round1RelaxSeconds: 35, round2RelaxSeconds: 45 } },
+  renderPagedStep: (_, pages) => pages, renderStudyOrder() {}, renderHeadbandPlanPage() {}, renderStrategyRecommendationPage() {}, renderRoundOverview() {},
+  escapeHtml: String, renderMaterialTypeSelect: field => field, getPlannedItemCount: () => 6, renderDifficultyControl: (_, label) => label
+};
+vm.runInNewContext(strategies.slice(strategies.indexOf("function renderPlanStep()"), strategies.indexOf("function renderHeadbandPlanPage()")) +
+  strategies.slice(strategies.indexOf("function renderRoundPlanCard("), strategies.indexOf("function getStageLabel(")), strategyPlan);
+const planPages = strategyPlan.renderPlanStep();
+assert.strictEqual(planPages.length, 7);
+for (const round of [1, 2]) {
+  const html = planPages[4 + round].content();
+  assert.match(html, /材料类型[\s\S]*记忆时间[\s\S]*放松时间[\s\S]*题目总数[\s\S]*初级[\s\S]*中级[\s\S]*高级/);
+  for (const param of ["MaterialType", "MemorySeconds", "RelaxSeconds"]) assert(html.includes(`round${round}${param}`));
+}
 assert(/title: "材料五：主动提取实验设计"[^\n]+\n\s*\{ title: "还原两组实验步骤", content: renderStudyOrder \}/.test(strategies), "sorting must immediately follow the material-five reading");
 const studyBoardStart = strategies.indexOf("function studyOrderCorrect()");
 const studyBoardSource = strategies.slice(strategies.indexOf("const STUDY_BLOCKS"), strategies.indexOf("const RECOMMENDED_MATERIALS")) +
@@ -242,6 +256,38 @@ for (const [second, valid] of [["", false], ["主动回忆", false], ["情景关
 assert(strategies.includes("accent-color: var(--primary)") && strategies.includes("::-webkit-slider-thumb") && strategies.includes("::-moz-range-thumb"), "strategy difficulty sliders must use the active theme color");
 assert(strategies.includes("思考：为什么有的材料适合一种策略，而有的材料适合另一种策略？"), "strategy recommendation must include the reflection prompt");
 assert(strategies.includes("中文释义用于辅助记忆，回忆时不需要写出中文。") && strategies.includes("作答顺序不限"), "strategy memory and recall must explain English-only responses and free order");
+assert.match(strategies, /class="memory-instruction"><strong>\$\{escapeHtml\(session.strategy\)\}<\/strong>[\s\S]*?renderItems\(session.items\)[\s\S]*?<small class="memory-tip">/);
+const puzzle = {
+  session: { phase: "relax", puzzlePairs: [], puzzleHits: 0, puzzleAttempts: 0 },
+  document: { getElementById: () => ({}) },
+  window: { setTimeout(callback, delay) { assert.strictEqual(delay, 160); this.advance = callback; } }
+};
+vm.runInNewContext(strategies.slice(strategies.indexOf("const PUZZLE_PAIRS"), strategies.indexOf("const EXPERIMENT_STRATEGIES")) +
+  strategies.slice(strategies.indexOf("function renderPuzzle("), strategies.indexOf("function showRecall()")), puzzle);
+const puzzleGrid = {};
+const seenPairs = new Set();
+const puzzleClick = index => puzzleGrid.onclick?.({ target: { closest: () => ({ dataset: { index }, classList: { add() {} } }) } });
+puzzle.renderPuzzle(puzzleGrid);
+for (let index = 0; index < 30; index++) {
+  const cells = [...puzzleGrid.innerHTML.matchAll(/data-index="\d+">([^<]+)<\/button>/g)].map(match => match[1]);
+  assert.strictEqual(cells.length, 54);
+  assert.strictEqual(new Set(cells).size, 2);
+  const target = cells.findIndex(value => cells.indexOf(value) === cells.lastIndexOf(value));
+  assert(target >= 0, "each puzzle needs one distinct cell");
+  seenPairs.add([...new Set(cells)].sort().join(""));
+  puzzleClick((target + 1) % cells.length);
+  puzzleClick(target);
+  puzzleClick(target);
+  assert.strictEqual(puzzle.session.puzzleHits, index + 1);
+  assert.strictEqual(puzzle.session.puzzleAttempts, (index + 1) * 2);
+  puzzle.window.advance();
+}
+assert.strictEqual(seenPairs.size, 30, "use all pairs before repeating");
+assert.strictEqual(typeof puzzleGrid.onclick, "function", "continue after exhausting the pool");
+puzzle.session.phase = "recall";
+puzzleGrid.innerHTML = "";
+puzzle.window.advance();
+assert.strictEqual(puzzleGrid.innerHTML, "", "a delayed puzzle must not interrupt recall");
 assert(strategies.includes("各项答案之间可用逗号（中文或英文均可）、顿号、空格或换行分隔。") && strategies.includes('aria-describedby="recallInstructions"'), "recall must show the supported separators alongside the input");
 assert(strategies.includes('html[data-theme="archive"] body.experiment-page .combination-progress-item:not(.is-complete)') && strategies.includes('html[data-theme="archive"] body.experiment-page .memory-item') && strategies.includes('html[data-theme="archive"] body.experiment-page .quiz-card p'), "strategy archive screens must replace blue accents");
 const strategyPageSource = strategies.slice(strategies.indexOf("function getStepPageCount(stepId)"), strategies.indexOf("function renderPagedStep(stepId, pages)")) +

@@ -373,8 +373,8 @@
       return `第${round === 1 ? "一" : "二"}轮：简单复述 vs ${safe(strategy)}；材料：${materialLabels[type] || safe(type)}；初级${low}题、中级${mid}题、高级${high}题，共${low + mid + high}题`;
     };
     const experimentPlan = `${roundPlanText(1)}；${roundPlanText(2)}`;
-    const timing = fields.relaxSeconds != null
-      ? `第一大轮记忆 ${safe(fields.round1MemorySeconds ?? fields.memorySeconds)} 秒，第二大轮记忆 ${safe(fields.round2MemorySeconds ?? fields.memorySeconds)} 秒，每小轮放松 ${safe(fields.relaxSeconds)} 秒，回忆不限时`
+    const timing = fields.round1RelaxSeconds != null || fields.relaxSeconds != null
+      ? `第一大轮记忆 ${safe(fields.round1MemorySeconds ?? fields.memorySeconds)} 秒、放松 ${safe(fields.round1RelaxSeconds ?? fields.relaxSeconds)} 秒，第二大轮记忆 ${safe(fields.round2MemorySeconds ?? fields.memorySeconds)} 秒、放松 ${safe(fields.round2RelaxSeconds ?? fields.relaxSeconds)} 秒，回忆不限时`
       : `找不同 ${safe(fields.puzzleSeconds)} 秒，测试 ${safe(fields.testSeconds)} 秒`;
     const bestResult = summary.filter((item) => item.sampleCount > 0)
       .reduce((best, item) => !best || item.value > best.value ? item : best, null);
