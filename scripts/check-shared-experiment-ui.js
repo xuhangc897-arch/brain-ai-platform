@@ -204,6 +204,46 @@ assert(!sharedExperimentTheme.includes("has-virtual-agent .question-page-actions
 assert(sharedExperimentTheme.includes("has-virtual-agent .evidence-page .actions"), "evidence actions must retain their existing virtual-agent spacing");
 
 const strategies = source("strategies.html");
+assert.match(interference, /\.is-memorizing \.material-block\s*\{[^}]*user-select: none/);
+assert(interference.includes('classList.toggle("is-memorizing", phase === "memory")'));
+assert.match(strategies, /\.memory-items\s*\{[^}]*user-select: none/);
+for (const page of [interference, strategies]) {
+  assert.match(page, /addEventListener\("copy",[^}]*session\?\.phase === "memory"[^}]*preventDefault\(\)/);
+}
+assert(!interference.includes('id="recallVoiceBtn"'));
+assert(strategies.includes('id="recallVoiceBtn"') && strategies.includes('addEventListener("click", toggleRecallVoice)'));
+{
+  const fields = {
+    recallInput: { value: "fish", dispatchEvent() {} },
+    recallVoiceBtn: { setAttribute() {}, querySelector: () => ({}) },
+    recallVoiceStatus: {}, submitRecallBtn: {}
+  };
+  const voice = {
+    session: { phase: "memory" }, recallVoice: null, Event,
+    document: { getElementById: id => fields[id] },
+    window: { VoiceAssistant: { createSession(callbacks) {
+      return {
+        isSupported: () => true, getState: () => "recording",
+        start: () => callbacks.onStateChange("recording"),
+        stop: () => callbacks.onStateChange("finalizing"),
+        destroy: () => callbacks.onStateChange("idle"), ...callbacks
+      };
+    } } }
+  };
+  vm.runInNewContext(strategies.slice(strategies.indexOf("function clearRecallVoice()"), strategies.indexOf("function startCountdown(")), voice);
+  voice.toggleRecallVoice();
+  assert.strictEqual(voice.recallVoice, null);
+  voice.session.phase = "recall";
+  voice.toggleRecallVoice();
+  assert(fields.submitRecallBtn.disabled);
+  voice.recallVoice.onFinal(" tiger ");
+  voice.toggleRecallVoice();
+  assert(fields.submitRecallBtn.disabled, "wait for the final transcript before submission");
+  voice.recallVoice.onFinal("basket");
+  voice.recallVoice.onStateChange("completed");
+  assert.strictEqual(fields.recallInput.value, "fish\ntiger\nbasket");
+  assert(!fields.submitRecallBtn.disabled);
+}
 assert(strategies.includes("plan: 7") && !strategies.includes('title: "材料五：突袭测试与结果"'), "strategy plan pagination must contain seven pages");
 const strategyPlan = {
   state: { fields: { strategy1: "情景关联", strategy2: "主动回忆", round1MemorySeconds: 65, round2MemorySeconds: 95, round1RelaxSeconds: 35, round2RelaxSeconds: 45 } },
