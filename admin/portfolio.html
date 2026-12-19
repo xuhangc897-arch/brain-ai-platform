@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>个人探究档案 · 记忆侦探社</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#f4efe5;color:#392d22;font:15px/1.65 "Microsoft YaHei",sans-serif}
+    main{max-width:1100px;margin:auto;padding:36px 24px}
+    header,.tools,.title{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+    header,.title{justify-content:space-between}
+    header{border-bottom:2px solid #805c32;padding-bottom:20px}
+    h1,h2,p{margin:0}
+    h1{font:700 32px/1.4 "Songti SC",SimSun,serif;letter-spacing:2px}
+    h2{font-size:20px}
+    a{color:#75461c}
+    section,article{background:#fffdf8;border:1px solid #d9cbb6;border-radius:12px;padding:22px;margin-top:16px}
+    .tools{margin-top:20px}
+    input,select,button{font:inherit;padding:8px 13px;min-height:44px;border:1px solid #baa889;border-radius:7px;background:white;color:inherit;max-width:100%}
+    button{cursor:pointer;background:#664321;color:white;border-color:#664321;font-weight:bold}
+    button.light{background:transparent;color:#674621}
+    button:disabled{opacity:.55;cursor:wait}
+    #status{margin:14px 0;color:#70451f}
+    #batchPanel{border-top:1px solid #e3d9c7;margin-top:18px;padding-top:16px}
+    #batchPanel .tools{margin:0 0 8px}
+    #batchProgress{width:100%;accent-color:#664321}
+    #batchNote{color:#70451f}
+    #download{overflow-wrap:anywhere;font-weight:bold}
+    #summary{margin-top:8px;font-weight:bold}
+    .tag{border-radius:5px;padding:3px 9px;font-size:14px;color:#884b09;background:#f7ebd2}
+    .confirmed{color:#165849;background:#e1f1e9}
+    .conflict,.warning{color:#962e20;background:#fcebe4}
+    .warning{padding:8px 12px;margin-top:12px;border-radius:5px}
+    .info{display:grid;grid-template-columns:1fr 1fr 2fr;gap:15px;margin:14px 0}
+    .info span{display:block;font-size:13px;color:#76644f}
+    .info strong{font-size:17px}
+    .info>div,h2{overflow-wrap:anywhere}
+    .actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:16px}
+    .modes{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+    #student{min-width:0;width:min(100%,380px)}
+    #viewInquiry{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+    [hidden]{display:none!important}
+    .evidence h3{font-size:16px;margin:18px 0 4px;color:#6b451e}
+    .evidence p,.evidence li{white-space:pre-wrap;overflow-wrap:anywhere}
+    .evidence ol{padding-left:24px;margin:6px 0}
+    .evidence li{padding:6px 0;border-bottom:1px solid #ece3d5}
+    .note{color:#716352;font-size:14px}
+    .muted{color:#696561;background:#eeebe6}
+    #empty{padding:32px 0;text-align:center}
+    @media(max-width:650px){main{padding:20px 12px}section,article{padding:16px}.info{grid-template-columns:1fr 1fr}.info>div:last-child{grid-column:1/-1}.tools{gap:8px}input{width:100%}h1{font-size:26px}}
+    .folio-actions{display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap}
+    .folio-sheet{display:block;width:min(100%,210mm);height:auto;background:white;margin:18px auto;box-shadow:0 3px 20px #4d351929;font-family:"Microsoft YaHei",DengXian,"PingFang SC",sans-serif;line-height:normal}
+    .folio-sheet text{white-space:pre}
+    @page{size:A4 portrait;margin:0}
+    @media print{
+      body.folio-open,body.folio-open main,body.folio-open #detail,body.folio-open #sheets{margin:0;padding:0;background:white;max-width:none;width:210mm}
+      body.folio-open main>:not(#detail),body.folio-open #detail>:not(#sheets){display:none!important}
+      .folio-sheet{width:210mm;height:296.8mm;box-shadow:none;margin:0;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+      .folio-sheet+.folio-sheet{break-before:page}
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header><h1>个人探究档案</h1><a href="dashboard.html">返回实验数据后台</a></header>
+  <nav class="modes" aria-label="档案功能">
+    <button type="button" id="linksMode" aria-pressed="true">学号关联</button>
+    <button type="button" id="inquiryMode" class="light" aria-pressed="false">核对探究记录</button>
+  </nav>
+  <section>
+    <p id="linksHint">请对照学生名单，确认历史提交和当前学号属于同一人。关联只用于个人探究档案，不改变登录账号、原始记录或实验成绩。</p>
+    <p id="inquiryHint" hidden>每个实验采用最近一次正式提交。未确认的历史学号不参与汇总，空白项保留原状。选择学生后点击「查看记录」。</p>
+    <div class="tools">
+      <label>班级 <select id="classes"></select></label>
+      <input type="search" id="keyword" placeholder="输入姓名或学号" aria-label="按姓名或学号查找">
+      <select id="filter" aria-label="关联状态">
+        <option value="">全部状态</option><option value="pending">待确认</option>
+        <option value="confirmed">已关联</option><option value="conflict">需核查</option>
+      </select>
+      <button id="refresh" class="light">重新读取</button>
+    </div>
+    <div id="viewInquiry" hidden>
+      <select id="student" aria-label="选择在册学生"></select>
+      <button id="openInquiry" type="button">查看记录</button>
+    </div>
+    <div id="batchPanel" hidden>
+      <div class="tools">
+        <button id="exportAll" type="button" disabled>导出全班 PDF</button>
+        <button id="exportMatches" type="button" class="light" hidden>导出筛选结果</button>
+        <button id="cancelExport" type="button" class="light" hidden>取消导出</button>
+      </div>
+      <p class="note">按学号升序合并为一份 PDF，每人两页，未提交的实验保留位置。请用 A4 纸双面打印，沿长边翻转。</p>
+      <progress id="batchProgress" aria-label="已完成的学生人数" hidden></progress>
+      <p id="batchNote" role="status"></p>
+      <a id="download" hidden>再次下载 PDF</a>
+    </div>
+    <p id="summary"></p>
+    <p id="status" role="status"></p>
+    <a id="login" href="login.html?redirect=portfolio.html" hidden>前往教师登录</a>
+  </section>
+  <div id="rows"></div>
+  <div id="detail" aria-live="polite"></div>
+</main>
+<script src="https://static.cloudbase.net/cloudbase-js-sdk/3.0.0/cloudbase.full.js"></script>
+<script src="../assets/experiment-registry.js"></script>
+<script src="../assets/platform-core.js"></script>
+<script src="../cloudbase.js"></script>
+<script src="../assets/strategy-results.js"></script>
+<script src="portfolio-data.js"></script>
+<script src="portfolio-sheets.js"></script>
+<script src="portfolio-batch.js"></script>
+<script src="portfolio.js"></script>
+</body>
+</html>

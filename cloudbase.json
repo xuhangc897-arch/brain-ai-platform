@@ -10,6 +10,12 @@
   },
   "functions": [
     {
+      "name": "portfolioIdentityAdmin",
+      "timeout": 60,
+      "runtime": "Nodejs20.19",
+      "installDependency": true
+    },
+    {
       "name": "createStudents",
       "timeout": 60,
       "runtime": "Nodejs16.13"
