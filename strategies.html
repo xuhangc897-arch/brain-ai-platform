@@ -169,7 +169,7 @@
     .puzzle-cell:focus-visible { outline: 2px solid var(--primary); }
     .puzzle-cell.miss { border-color: var(--red); color: var(--red); }
     .puzzle-cell.hit { background: var(--teal); border-color: var(--teal); color: white; }
-    .memory-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; text-align: left; }
+    .memory-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; text-align: left; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
     .memory-item { padding: 9px 12px; border-radius: 8px; background: #fff; border: 1px solid #bfdbfe; font-size: 16px; font-weight: 800; }
     .difficulty-row { display: grid; grid-template-columns: minmax(0, 1fr) 54px; gap: 10px; align-items: center; padding-inline: 12px 6px; height: 48px; border: 1px solid var(--line); border-radius: var(--radius, 8px); background: var(--panel); }
     body.experiment-page .round-plan-page .difficulty-row input[type="range"] { appearance: none; min-width: 0; height: 44px; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; accent-color: var(--primary); cursor: pointer; }
@@ -184,6 +184,9 @@
     .answer-box.is-visible { display: block; }
     .answer-box textarea { min-height: 190px; font-size: 18px; }
     .answer-box #recallInstructions { margin: 0 0 12px; text-align: left; }
+    .recall-voice { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; color: #f4ead8; font-size: 14px; text-align: left; }
+    body.is-focus-mode .answer-box #recallVoiceBtn { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 44px; padding: 8px 14px; font-size: 16px; }
+    #recallVoiceBtn[aria-pressed="true"] svg { color: #b42318; }
     .game-side { display: flex; flex-direction: column; gap: 12px; }
     .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .mini-stat { border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: #fff; }
@@ -217,16 +220,19 @@
     body.is-focus-mode .stage { min-height: 100vh; border: 0; border-radius: 0; background: radial-gradient(circle at center, #12213a 0%, #08111f 66%); }
     body.is-focus-mode .stage-meta { top: 30px; left: 36px; right: 36px; color: #dbeafe; font-size: 20px; }
     body.is-focus-mode .task-card { width: min(920px, calc(100vw - 48px)); padding: 34px; border: 1px solid rgba(255,255,255,.16); background: rgba(248,251,255,.96); box-shadow: 0 28px 90px rgba(37,99,235,.22); }
-    body.is-focus-mode .stage:has(.memory-instruction, .puzzle-grid) { height: 100dvh; min-height: 0; padding: 60px 0 54px; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; }
-    body.is-focus-mode .stage:has(.memory-instruction, .puzzle-grid) .stage-meta { top: 14px; }
+    body.is-focus-mode .stage:has(.memory-instruction, .puzzle-grid, .answer-box.is-visible) { height: 100dvh; min-height: 0; padding: 60px 0 54px; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; }
+    body.is-focus-mode .stage:has(.memory-instruction, .puzzle-grid, .answer-box.is-visible) .stage-meta { top: 14px; }
     body.is-focus-mode .stage:has(.memory-instruction, .puzzle-grid) .timer { bottom: 22px; }
-    body.is-focus-mode .stage:has(.memory-instruction, .puzzle-grid) .mini-stat { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 7px 14px; }
+    body.is-focus-mode .stage:has(.memory-instruction, .puzzle-grid, .answer-box.is-visible) .mini-stat { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 7px 14px; }
+    body.is-focus-mode .answer-box.is-visible { max-height: 100%; overflow-y: auto; }
     body.is-focus-mode .task-card:has(.memory-instruction, .puzzle-grid) { max-height: 100%; overflow-y: auto; padding: 20px 28px; }
     body.is-focus-mode .task-card:has(.memory-instruction, .puzzle-grid) h3 { font-size: 32px; line-height: 1.3; }
     body.is-focus-mode .task-card:has(.puzzle-grid) { width: min(640px, calc(100vw - 32px)); }
     @media (max-width: 640px) {
-      body.is-focus-mode .stage:has(.memory-instruction, .puzzle-grid) { padding: 46px 0 42px; gap: 8px; }
-      body.is-focus-mode .stage:has(.memory-instruction, .puzzle-grid) .stage-meta { left: 12px; right: 12px; font-size: 14px; }
+      body.is-focus-mode .stage:has(.memory-instruction, .puzzle-grid, .answer-box.is-visible) { padding: 46px 0 42px; gap: 8px; }
+      body.is-focus-mode .stage:has(.memory-instruction, .puzzle-grid, .answer-box.is-visible) .stage-meta { left: 12px; right: 12px; font-size: 14px; }
+      body.is-focus-mode .answer-box.is-visible { width: calc(100vw - 24px); padding: 12px; }
+      body.is-focus-mode .answer-box.is-visible textarea { min-height: 24dvh; }
       body.is-focus-mode .stage:has(.memory-instruction, .puzzle-grid) .timer { left: 12px; right: 12px; height: 9px; bottom: 16px; }
       body.is-focus-mode .task-card:has(.memory-instruction, .puzzle-grid) { padding: 12px; width: calc(100vw - 24px); }
       body.is-focus-mode .task-card:has(.memory-instruction, .puzzle-grid) h3 { font-size: 24px; margin-bottom: 8px; }
@@ -1012,6 +1018,14 @@
     window.BrainPageLoading?.stage("正在恢复实验进度…");
     let state = loadState();
     let session = null;
+    let recallVoice = null;
+    document.addEventListener("copy", (event) => {
+      if (session?.phase === "memory") event.preventDefault();
+    });
+    window.addEventListener("pagehide", clearRecallVoice);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) clearRecallVoice();
+    });
     let previewMaterial = "material1";
     let previewStrategy = "";
     let selectedMatchStrategy = "";
@@ -1269,6 +1283,7 @@
       return ["material1", "material2", "material3", "material4"].map((key, index)=>`材料${index + 1}：${(selections[key] || []).filter(Boolean).join("、") || "未选择"}`).join("；");
     }
     function renderApp() {
+      clearRecallVoice();
       if (!state.studentId || !state.groupId) {
         main.innerHTML = `<section class="panel"><div class="panel-head"><h2>需要先填写学生编号和小组编号</h2><p>请返回实验选择页录入身份信息后再进入实验。</p></div><div class="panel-body"><button class="btn" type="button" onclick="location.href='index.html'">返回实验选择</button></div></section>`;
         return;
@@ -2213,6 +2228,13 @@
           <div id="answerBox" class="answer-box">
             <label for="recallInput">回忆内容</label>
             <p id="recallInstructions"></p>
+            <div class="recall-voice">
+              <button class="btn secondary" type="button" id="recallVoiceBtn" aria-pressed="false" aria-controls="recallInput">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg>
+                <span>语音转文字</span>
+              </button>
+              <span id="recallVoiceStatus" role="status"></span>
+            </div>
             <textarea id="recallInput" aria-describedby="recallInstructions" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
             <button class="btn" type="button" id="submitRecallBtn" style="width:100%;margin-top:12px;">提交本小轮结果</button>
           </div>
@@ -2742,6 +2764,7 @@
       document.getElementById("startRunBtn").addEventListener("click", showFocusPrep);
       document.getElementById("confirmStartRunBtn").addEventListener("click", startRun);
       document.getElementById("cancelStartRunBtn").addEventListener("click", hideFocusPrep);
+      document.getElementById("recallVoiceBtn").addEventListener("click", toggleRecallVoice);
       document.getElementById("submitRecallBtn").addEventListener("click", submitRecall);
       updateGameUi();
     }
@@ -3000,6 +3023,7 @@
       taskCard.replaceChildren();
       taskCard.style.display = "none";
       document.getElementById("answerBox").classList.add("is-visible");
+      document.getElementById("recallVoiceStatus").textContent = "";
       const type = session.materialPlan.materialType;
       const materialTip = {
         word: "英文材料只需填写英文单词。",
@@ -3011,6 +3035,52 @@
       input.focus();
       phaseStartedAt = performance.now();
       updateGameUi();
+    }
+    function clearRecallVoice() {
+      recallVoice?.destroy();
+      recallVoice = null;
+    }
+    function toggleRecallVoice() {
+      if (session?.phase !== "recall") return;
+      if (recallVoice?.getState() === "recording") return recallVoice.stop();
+      if (recallVoice?.getState() === "preparing") return clearRecallVoice();
+      clearRecallVoice();
+      const input = document.getElementById("recallInput");
+      const button = document.getElementById("recallVoiceBtn");
+      const status = document.getElementById("recallVoiceStatus");
+      const submit = document.getElementById("submitRecallBtn");
+      let received = false;
+      recallVoice = window.VoiceAssistant?.createSession({
+        onStateChange(next) {
+          const recording = next === "recording";
+          button.setAttribute("aria-pressed", String(recording));
+          button.querySelector("span").textContent = recording ? "停止录音" : next === "preparing" ? "取消录音" : "语音转文字";
+          button.disabled = next === "finalizing";
+          submit.disabled = ["preparing", "recording", "finalizing"].includes(next);
+          status.textContent = {
+            preparing: "正在连接，请允许使用麦克风。",
+            recording: "正在录音，请逐项说出答案，说完后点击停止录音。",
+            finalizing: "正在转写，请稍候。",
+            completed: received ? "已填入回忆框，请检查内容和分隔符。" : "未识别到文字，请重试或手动输入。"
+          }[next] || "";
+        },
+        onFinal(text) {
+          const answer = text.trim();
+          if (!answer) return;
+          received = true;
+          input.value += (input.value && !/\s$/.test(input.value) ? "\n" : "") + answer;
+          input.scrollTop = input.scrollHeight;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        },
+        onError() {
+          status.textContent = "语音输入失败，请检查麦克风权限和网络，或手动输入。";
+        }
+      });
+      if (!recallVoice?.isSupported()) {
+        status.textContent = "当前无法使用语音输入，请手动填写。";
+        return;
+      }
+      recallVoice.start();
     }
     function startCountdown(seconds, done) { tickId = window.setInterval(()=>updateCountdown(seconds),80); timerId = window.setTimeout(done, seconds*1000); updateCountdown(seconds); }
     function updateCountdown(seconds) {
@@ -3024,6 +3094,7 @@
     function clearTimers() { if (timerId) window.clearTimeout(timerId); if (tickId) window.clearInterval(tickId); timerId = null; tickId = null; }
     function submitRecall() {
       if (!session || session.phase !== "recall") return;
+      clearRecallVoice();
       clearTimers();
       const recall = document.getElementById("recallInput").value.trim();
       const headband = "";
