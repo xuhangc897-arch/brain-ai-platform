@@ -13,7 +13,7 @@
     ROSTER_CONFLICT: "名单有重复或缺失的学号，请核对学生名单后重新读取。",
     FORBIDDEN: "请使用有该班级权限的教师账号登录。",
     NO_CLASSES: "当前教师尚未分配档案班级，请联系管理员配置 portfolioClasses。",
-    IDENTITY_CONFLICT: "该学号的姓名与历史提交不一致，请先核查身份。",
+    IDENTITY_CONFLICT: "无法核对在册身份，请重新读取并检查学生名单。",
     NOT_FOUND: "该学生已不在当前名单中，请重新读取。",
     STALE: "记录已变化，请重新读取并核对。",
     INVALID_INPUT: "当前关联无法执行，请重新读取并核对。"
@@ -71,8 +71,33 @@
   function describe(n) {
     return n + " 人 · " + (2 * n) + " 页";
   }
+  function identityNotice(members) {
+    const ids = new Map(members.map(m => [m.studentId, m]));
+    const missing = members.filter(m => !m.name).map(m => m.studentId);
+    const conflicts = view.rows.filter(row => row.status === "conflict" && ids.has(row.oldId));
+    const lines = [];
+    if (missing.length) lines.push("在册学号 " + missing.join("、") + " 缺少姓名，请补全名单后重新读取。");
+    const legacy = conflicts.filter(row => !Array.isArray(ids.get(row.oldId).withheld));
+    if (legacy.length) lines.push("学号 " + legacy.map(row => row.oldId).join("、") +
+      " 的历史提交存在身份冲突。请更新 portfolioIdentityAdmin 云函数后重新读取。");
+    const affected = members.filter(m => m.withheld?.length);
+    if (affected.length) {
+      lines.push("以下学号有姓名不符或缺失的提交，已排除这些提交。每位学生仍保留两页。");
+      for (const m of affected) {
+        const modules = m.withheld.map(id => window.BrainExperimentRegistry.get(id)?.label || id);
+        lines.push(m.studentId + " " + m.name + " · " + modules.join("、"));
+      }
+    }
+    const others = view.rows.filter(r => r.status !== "confirmed" &&
+      !conflicts.includes(r) && (members.length === view.members.length || ids.has(r.currentId) || ids.has(r.linkedId)));
+    if (others.length) lines.push("未采用的历史学号 " + others.map(r => r.oldId).join("、") + "，请在「学号关联」中核对。");
+    return { text: lines.join("\n"), blocked: Boolean(missing.length || legacy.length) };
+  }
   function updateExport() {
     const total = view?.members.length || 0;
+    const notice = get("identityNotice");
+    notice.textContent = view && checking ? identityNotice(view.members).text : "";
+    notice.hidden = !notice.textContent;
     all.textContent = "导出全班 PDF" + (total ? "（" + describe(total) + "）" : "");
     subset.hidden = !filtered.length || filtered.length === total || !total;
     subset.textContent = "导出筛选结果（" + describe(filtered.length) + "）";
@@ -94,8 +119,13 @@
     const members = wholeClass ? view.members : filtered;
     if (!members.length) return;
     const className = classes.value;
-    const pending = view.rows.filter(r => r.status !== "confirmed").length;
-    if (pending && !window.confirm("本班还有 " + pending + " 条历史学号待确认或需核查，这些关联不参与汇总。\n继续导出" +
+    const review = identityNotice(members);
+    if (review.blocked) {
+      clearExport();
+      note.textContent = "暂时无法导出。" + review.text;
+      return;
+    }
+    if (review.text && !window.confirm(review.text + "\n继续导出" +
       (wholeClass ? "全班" : "筛选结果") + "（" + describe(members.length) + "）？")) return;
     clearDetail();
     status.textContent = "";
@@ -198,8 +228,11 @@
       const card = add(detail, "article", "", "evidence");
       const title = add(card, "div", "", "title");
       add(title, "h2", s.label);
-      add(title, "span", s.status, "tag " + (!s.count ? "muted" : s.warnings.length ? "conflict" : "confirmed"));
-      if (!s.count) continue;
+      add(title, "span", s.status, "tag " + (s.warnings.length ? "conflict" : !s.count ? "muted" : "confirmed"));
+      if (!s.count) {
+        if (s.identityHold) add(card, "p", s.warnings.join("，"), "warning");
+        continue;
+      }
       const date = s.submittedAt ? new Date(s.submittedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false }) + " 北京时间" : "时间未记录";
       add(card, "p", "来源学号 " + s.sourceId + "　共 " + s.count + " 次提交　采用 " + date, "note");
       if (s.warnings.length) add(card, "p", s.warnings.join("，"), "warning");
@@ -226,6 +259,14 @@
   }
   async function openInquiry() {
     if (busy || !checking || !view || !student.value) return;
+    const selected = view.members.find(m => m.studentId === student.value);
+    if (!selected) return;
+    const review = identityNotice([selected]);
+    if (review.blocked) {
+      clearDetail();
+      status.textContent = review.text;
+      return;
+    }
     clearDetail();
     lockInquiry(true);
     status.textContent = "正在读取四次实验记录…";
@@ -264,7 +305,8 @@
       ' 人。待确认 ' + count("pending") + ' 条，已关联 ' + count("confirmed") + ' 条，需核查 ' + count("conflict") + ' 条。';
     for (const row of view.rows) {
       if (filter && row.status !== filter) continue;
-      if (![row.name, row.oldId, row.currentId, row.linkedId].some(v => v.toLowerCase().includes(keyword))) continue;
+      const owner = view.members.find(m => m.studentId === row.oldId);
+      if (![row.name, row.oldId, row.currentId, row.linkedId, owner?.name || ""].some(v => v.toLowerCase().includes(keyword))) continue;
       const card = add(rows, "article", "");
       const title = add(card, "div", "", "title");
       add(title, "h2", row.name || "未记录姓名");
@@ -276,11 +318,13 @@
         add(cell, "strong", value || "—");
       }
       field("原学号", row.oldId);
-      field("名单学号", row.currentId);
-      field("原学号的实验记录", row.modules.map(id => window.BrainExperimentRegistry.get(id)?.label || id).join("、"));
+      field(owner ? "当前在册学生" : "名单学号", owner ? owner.studentId + " " + owner.name : row.currentId);
+      field(owner?.withheld?.length ? "已排除异名提交的实验" : "原学号的实验记录", (owner?.withheld?.length ? owner.withheld : row.modules).map(id => window.BrainExperimentRegistry.get(id)?.label || id).join("、"));
       const groups = row.groups.map(v => v || "未填").join("、") || "无";
-      add(card, "p", "原小组 " + groups + "　/　名单小组 " + (row.currentGroup || "未填") +
-        (row.groupChanged ? "　小组有变化，请核实组员。" : ""), row.groupChanged ? "warning" : "");
+      const currentGroup = owner ? owner.group : row.currentGroup;
+      const changed = owner ? row.groups.some(g => g !== currentGroup) : row.groupChanged;
+      add(card, "p", "原小组 " + groups + "　/　名单小组 " + (currentGroup || "未填") +
+        (changed ? "　小组有变化，请核实组员。" : ""), changed ? "warning" : "");
       if (row.reason) add(card, "p", row.reason + (row.linkedId ? "（已暂停关联至 " + row.linkedId + "）" : ""), "warning");
       const revoke = Boolean(row.linkedId);
       if (!revoke && row.status !== "pending") continue;

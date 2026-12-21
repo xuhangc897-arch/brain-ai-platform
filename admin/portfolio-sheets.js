@@ -86,7 +86,8 @@
     line(left + 56, 3, left + 56, 17, brown, 1.3);
     text(left + 68, 15, entry.label, 14, navy, true);
     const count = section.runs.length;
-    const note = !section.count ? "未提交" : count ? "共 " + count + " 次测量记录" : "未记录测量结果";
+    const held = !section.count && section.identityHold;
+    const note = held ? "身份待核" : !section.count ? "未提交" : count ? "共 " + count + " 次测量记录" : "未记录测量结果";
     text(right, 14, note, 9.5, grey, false, "end");
     line(left, 23, right, 23, navy, 1);
     let y = 23 + gap;
@@ -102,7 +103,7 @@
       y += minor ? gap * .65 : gap;
     }
     if (!section.count) {
-      field("提交情况", "未找到本次实验的提交记录。");
+      field("提交情况", held ? "本次实验的记录归属待核实，暂未收录。" : "未找到本次实验的提交记录。");
       return { items, height: y };
     }
     function answer(label, value, group) {

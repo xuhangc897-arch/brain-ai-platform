@@ -118,9 +118,10 @@
           if (!data || data.studentId !== member.studentId || data.name !== member.name || data.group !== member.group ||
               data.className !== className || data.schemaVersion !== 1 ||
               data.sections.some(s => Boolean(s.count) !== member.experiments.includes(s.id) ||
+                Boolean(s.identityHold) !== Boolean(member.withheld?.includes(s.id)) ||
                 (s.count && !member.sourceIds.includes(s.sourceId)))) throw Error("STALE");
           const profile = global.BrainInquiryPortfolio.build(data);
-          missing += profile.sections.filter(s => !s.count).length;
+          missing += profile.sections.filter(s => !s.count && !s.identityHold).length;
           flagged += profile.sections.filter(s => s.warnings.length).length;
           progress(done, "排版并生成 PDF");
           const pages = global.BrainPortfolioSheets.layout(profile);

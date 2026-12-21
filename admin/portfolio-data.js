@@ -90,9 +90,9 @@
     const { trials = [], ...data } = section;
     const entry = global.BrainExperimentRegistry.get(data.id);
     const label = "实验" + entry.order + "　" + entry.label;
-    if (!data.count) return { ...data, label, status: "未提交", runs: [], warnings: [] };
+    const warnings = data.identityHold ? ["同一学号有姓名不符或缺失的提交，已排除"] : [];
+    if (!data.count) return { ...data, label, status: data.identityHold ? "身份待核" : "未提交", runs: [], warnings };
     const runs = builders[data.id](trials);
-    const warnings = [];
     if (data.excluded) warnings.push("已排除参与者编号不符的记录");
     if (!runs.length) warnings.push("已提交，未找到本人测量记录");
     else if (runs.some(r => !r.valid)) {

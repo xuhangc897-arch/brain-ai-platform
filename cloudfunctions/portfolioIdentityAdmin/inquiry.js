@@ -124,6 +124,9 @@ async function readInquiry(db, member, className, metadata) {
     if (result.code || (!current && record?.recordType !== "submission")) throw Error("STALE");
     return section(source, record);
   }));
+  for (const item of sections) {
+    if (member.withheld.includes(item.id)) item.identityHold = true;
+  }
   return { schemaVersion: 1, studentId: member.studentId, name: member.name, group: member.group, className, sections };
 }
 
