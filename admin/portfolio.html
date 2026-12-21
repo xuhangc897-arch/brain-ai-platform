@@ -26,6 +26,7 @@
     #batchPanel .tools{margin:0 0 8px}
     #batchProgress{width:100%;accent-color:#664321}
     #batchNote{color:#70451f}
+    #identityNotice,#batchNote{white-space:pre-line;overflow-wrap:anywhere}
     #download{overflow-wrap:anywhere;font-weight:bold}
     #summary{margin-top:8px;font-weight:bold}
     .tag{border-radius:5px;padding:3px 9px;font-size:14px;color:#884b09;background:#f7ebd2}
@@ -70,7 +71,7 @@
   </nav>
   <section>
     <p id="linksHint">请对照学生名单，确认历史提交和当前学号属于同一人。关联只用于个人探究档案，不改变登录账号、原始记录或实验成绩。</p>
-    <p id="inquiryHint" hidden>每个实验采用最近一次正式提交。未确认的历史学号不参与汇总，空白项保留原状。选择学生后点击「查看记录」。</p>
+    <p id="inquiryHint" hidden>每个实验采用最近一次身份匹配的正式提交。下拉框只用于查看单人记录，导出范围以按钮上的人数为准。</p>
     <div class="tools">
       <label>班级 <select id="classes"></select></label>
       <input type="search" id="keyword" placeholder="输入姓名或学号" aria-label="按姓名或学号查找">
@@ -91,6 +92,7 @@
         <button id="cancelExport" type="button" class="light" hidden>取消导出</button>
       </div>
       <p class="note">按学号升序合并为一份 PDF，每人两页，未提交的实验保留位置。请用 A4 纸双面打印，沿长边翻转。</p>
+      <p id="identityNotice" class="warning" hidden></p>
       <progress id="batchProgress" aria-label="已完成的学生人数" hidden></progress>
       <p id="batchNote" role="status"></p>
       <a id="download" hidden>再次下载 PDF</a>

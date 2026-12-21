@@ -454,6 +454,50 @@ function baseData() {
   assert.strictEqual(noRuns.status, "需核对");
   assert.strictEqual(noRuns.runs.length, 0);
   database.experiment_submissions.delete("pair");
+  // A current number can have other names in both collections. Keep only that
+  // owner's own submissions and confirmed old number, including across batches.
+  const reused = [
+    { _id: "different", studentId: "001", studentName: "乙", experimentId: "memory" },
+    { _id: "blank", studentId: "001", studentName: "", experimentId: "interference" },
+    { _id: "other", studentId: "003", studentName: "甲", experimentId: "strategies" },
+    { _id: "own", studentId: "003", studentName: "丙", experimentId: "memory",
+      answers: { question: "本人提交" } }
+  ];
+  database.students.set("current", { _id: "current", studentId: "003", name: "丙", class: "A" });
+  for (const row of reused) database.experiment_submissions.set(row._id, {
+    className: "A", uploadedAt: 555, answers: { question: "do-not-copy" }, ...row
+  });
+  database.experimentRecords.set("mismatch", { _id: "mismatch", studentId: "003", studentName: "甲",
+    className: "A", recordType: "submission", module: "memory", createdAt: 999,
+    data: { answers: { question: "do-not-copy" } } });
+  const checked = await list();
+  assert.deepStrictEqual(checked.rows.filter(r => r.status === "conflict").map(r => r.oldId), ["001", "003"]);
+  const owner = checked.members.find(m => m.studentId === "003");
+  assert.deepStrictEqual(owner.experiments, ["memory"]);
+  assert.deepStrictEqual(owner.withheld, ["memory", "strategies"]);
+  assert.deepStrictEqual(checked.members.find(m => m.studentId === "001").sourceIds, ["001", "009"]);
+  const readBoth = () => requestBatch({ batchVersion: checked.batchVersion, studentIds: ["001", "003"] });
+  const combined = await readBoth();
+  assert(combined.ok && !JSON.stringify(combined).includes("do-not-copy"));
+  assert.strictEqual(combined.inquiries[0].sections[0].sourceId, "009");
+  assert.strictEqual(combined.inquiries[0].sections[0].count, 1);
+  assert.strictEqual(combined.inquiries[0].sections[2].identityHold, true);
+  const single = await portfolio.main({ ...request, studentId: "003" });
+  assert.deepStrictEqual(single.inquiry, combined.inquiries[1]);
+  const reviewed = buildInquiry(single.inquiry);
+  assert.strictEqual(reviewed.sections[0].question, "本人提交");
+  assert.strictEqual(reviewed.sections[0].count, 1);
+  assert.strictEqual(reviewed.sections[1].status, "未提交");
+  assert.strictEqual(reviewed.sections[3].status, "身份待核");
+  assert.strictEqual(reviewed.sections[3].count, 0);
+  assert.strictEqual((await portfolio.main({ ...checked.rows.find(r => r.oldId === "003"),
+    action: "confirm", className: "A" })).code, "INVALID_INPUT");
+  database.students.get("current").name = "";
+  assert.strictEqual((await readBoth()).code, "STALE");
+  assert.strictEqual((await requestBatch({ studentIds: ["003"], batchVersion: (await list()).batchVersion })).code, "IDENTITY_CONFLICT");
+  database.students.delete("current");
+  database.experimentRecords.delete("mismatch");
+  reused.forEach(r => database.experiment_submissions.delete(r._id));
   const { students, experimentRecords, portfolio_identity_decisions: decisions } = portfolioMock.stores;
   students.set("duplicate", { _id: "duplicate", studentId: "003", name: "甲", class: "A" });
   const conflict = await list();

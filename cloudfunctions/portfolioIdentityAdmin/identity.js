@@ -32,7 +32,7 @@ function buildPortfolio(className, students, submissions, decisions) {
   const members = new Map();
   for (const student of roster) {
     const id = text(student.studentId);
-    if (accounts.get(id).length === 1) members.set(id, { studentId: id, name: text(student.name), group: text(student.group), sourceIds: [id], experiments: new Set() });
+    if (accounts.get(id).length === 1) members.set(id, { studentId: id, name: text(student.name), group: text(student.group), sourceIds: [id], experiments: new Set(), withheld: new Set() });
   }
   const sourceIds = new Set([...history.keys(), ...latest.keys()]);
   for (const oldId of sourceIds) {
@@ -44,10 +44,14 @@ function buildPortfolio(className, students, submissions, decisions) {
     const groups = [...new Set(records.map(r => text(r.groupName)))].sort();
     const modules = experiments.filter(id => records.some(r => (r.experimentId || r.module) === id));
     const owner = members.get(oldId);
-    const matchesOwner = owner && name && text(accounts.get(oldId)[0].name) === name;
-    if (matchesOwner) {
-      for (const id of modules) owner.experiments.add(id);
-      if (!confirmed) continue;
+    // A reused number can have both genuine and unrelated submissions. Never link
+    // it to a different account while it is in use, even if the name matches one.
+    if (owner) {
+      for (const record of records) {
+        const matches = owner.name && text(record.studentName) === owner.name;
+        (matches ? owner.experiments : owner.withheld).add(record.experimentId || record.module);
+      }
+      if (!owner.withheld.size && !confirmed) continue;
     }
     if (!records.length && !confirmed) continue;
     const candidates = name ? names.get(name) || [] : [];
@@ -58,6 +62,8 @@ function buildPortfolio(className, students, submissions, decisions) {
       records.map(r => [r.experimentId || r.module, r._id]).sort()]);
     let reason = "";
     if (!records.length) reason = "历史提交已不存在";
+    else if (owner?.withheld.size) reason = "在册学号 " + oldId + "（" + (owner.name || "姓名缺失") +
+      "）有姓名不符或缺失的历史提交，已排除这些提交。";
     else if (accounts.has(oldId)) reason = "原学号仍被账号占用";
     else if (!name) reason = "历史姓名缺失或不一致";
     else if (candidates.length > 1) reason = "班内有同名学生";
@@ -82,7 +88,8 @@ function buildPortfolio(className, students, submissions, decisions) {
     rows: rows.sort((a, b) => a.oldId.localeCompare(b.oldId)),
     members: Array.from(members.values(), member => ({
       studentId: member.studentId, name: member.name, group: member.group, sourceIds: member.sourceIds,
-      experiments: experiments.filter(id => member.experiments.has(id))
+      experiments: experiments.filter(id => member.experiments.has(id)),
+      withheld: experiments.filter(id => member.withheld.has(id))
     }))
   };
 }

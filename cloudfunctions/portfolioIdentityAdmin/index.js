@@ -38,9 +38,7 @@ async function snapshot(className, requestedId, batch) {
     if (view.rosterCount !== view.members.length) return fail("ROSTER_CONFLICT");
     const members = batch.ids.map(id => view.members.find(m => m.studentId === id));
     if (members.some(m => !m)) return fail("NOT_FOUND");
-    if (members.some(m => !m.name || view.rows.some(r => r.oldId === m.studentId && r.status === "conflict"))) {
-      return fail("IDENTITY_CONFLICT");
-    }
+    if (members.some(m => !m.name)) return fail("IDENTITY_CONFLICT");
     const inquiries = [];
     for (const member of members) {
       const inquiry = await readInquiry(db, member, className, records);
@@ -52,8 +50,7 @@ async function snapshot(className, requestedId, batch) {
   if (requestedId === undefined) return view;
   const member = view.members.find(m => m.studentId === requestedId);
   if (!member) return fail("NOT_FOUND");
-  const blocked = view.rows.some(row => row.oldId === requestedId && row.status === "conflict");
-  if (blocked) return fail("IDENTITY_CONFLICT");
+  if (!member.name) return fail("IDENTITY_CONFLICT");
   const inquiry = await readInquiry(db, member, className, records);
   return { ok: true, inquiry };
 }

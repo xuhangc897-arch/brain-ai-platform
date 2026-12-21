@@ -13,7 +13,7 @@ async function checkBatch() {
   });
   const drawn = [];
   const ctx = { fillRect() {}, scale() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
-    fillText(value) { if (/^\d+$/.test(value)) drawn.push(value); } };
+    fillText(value) { drawn.push(value); } };
   const canvas = { getContext: () => ctx, toBlob(done, type) { done(new Blob(["test-image"], { type })); } };
   const env = { window: {}, Blob, document: { createElement: () => canvas } };
   for (const file of ["assets/experiment-registry", "assets/strategy-results", "admin/portfolio-data",
@@ -29,7 +29,7 @@ async function checkBatch() {
     const inquiries = studentIds.map(id => {
       const m = members.find(x => x.studentId === id);
       return { ...m, schemaVersion: 1, className: "A",
-        sections: ids.map(id => ({ id, variables: {}, count: +m.experiments.includes(id), sourceId: m.studentId })) };
+        sections: ids.map(id => ({ id, variables: {}, count: +m.experiments.includes(id), identityHold: m.withheld?.includes(id), sourceId: m.studentId })) };
     });
     return { inquiries, batchVersion };
   };
@@ -42,7 +42,7 @@ async function checkBatch() {
   assert.strictEqual(flagged, 38 * 4);
   assert.strictEqual(canvas.width, 1);
   assert.strictEqual(file.type, "application/pdf");
-  assert.deepStrictEqual(drawn.filter(v => +v >= 10 && +v <= 39),
+  assert.deepStrictEqual(drawn.filter(v => /^\d+$/.test(v) && +v >= 10 && +v <= 39),
     Array.from({ length: 60 }, (_, i) => String(10 + Math.floor(i / 2))));
   const body = Buffer.from(await file.arrayBuffer()).toString("latin1");
   assert(body.startsWith("%PDF-1.7") && body.includes("/DuplexFlipLongEdge") && body.includes("/Count 78 "));
@@ -54,6 +54,24 @@ async function checkBatch() {
   for (let id = 1; id < 3 + 78 * 3; id++) {
     assert(body.startsWith(id + " 0 obj\n", Number(xref[id + 2].slice(0, 10))));
   }
+  drawn.length = 0;
+  for (let n = 40; n <= 43; n++) {
+    members.push({ studentId: String(n), name: "示例" + n, group: "1", experiments: [],
+      sourceIds: [String(n)], withheld: n === 43 ? ["memory"] : [] });
+  }
+  members[1].withheld = ["nback"];
+  const full = await run();
+  assert.strictEqual(full.missing, 19);
+  assert.strictEqual(full.flagged, 38 * 4 + 1);
+  assert.strictEqual(drawn.filter(v => v === "身份待核").length, 1);
+  assert.strictEqual(drawn.filter(v => v === "未提交").length, 19);
+  assert.strictEqual(drawn.filter(v => v === "示例43").length, 2);
+  assert.strictEqual((await full.file.text()).match(/\/Type \/Page /g).length, 86);
+  await assert.rejects(run({ members: members.slice(-1), call: async req => {
+    const data = await call(req);
+    if (data.inquiries) delete data.inquiries[0].sections[0].identityHold;
+    return data;
+  } }), /STALE/);
   const controller = new AbortController();
   await assert.rejects(run({ signal: controller.signal, progress() { controller.abort(); } }), /CANCELLED/);
   await assert.rejects(run({ members: [members[0], members[0]] }), /STALE/);
