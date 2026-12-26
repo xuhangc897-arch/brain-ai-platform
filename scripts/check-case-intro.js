@@ -125,7 +125,11 @@ assert(duel.includes("roundDetails(roundData, false)") && duel.includes("complet
 assert(duel.includes("['','第一轮','第二轮','第三轮'][roundNumber]") && !duel.includes("' · 初次学习'"), "正式对决左上角须直接显示轮次。");
 assert(duel.includes("roundNumber === 3 ? button('finish', '完成任务')") && !duel.includes('makeRound(4,formId)'), "名侦探对决最多三轮正式任务。");
 assert(duel.includes("roundNumber === 0 ? '<dialog id=\"scoring-dialog\">") && duel.includes("button('acknowledge-scoring', '我知道了')"), "积分弹窗只在四题教程中显示。");
-assert(duel.match(/if \(roundNumber === 0\) document\.getElementById\('scoring-dialog'\)\.showModal\(\);/g)?.length === 2, "教程保留和撤回后均须显示积分弹窗。");
+const scoringGate = duel.indexOf("if (roundNumber === 0 && (action === 'withdraw' || action === 'keep'))");
+assert(scoringGate >= 0 && scoringGate < duel.indexOf("else if (action === 'withdraw')") && scoringGate < duel.indexOf("else if (action === 'keep')") &&
+  duel.includes("if (rules.returnValue !== 'acknowledged') { rules.showModal(); return; }"), "教程每题首次点击撤回或保留须先提示积分规则。");
+assert(/action === 'acknowledge-scoring'\) \{\s*document\.getElementById\('scoring-dialog'\)\.close\('acknowledged'\); return;/.test(duel),
+  "点击我知道了只关闭规则弹窗，保留当前题供重新选择。");
 assert(introSource.includes('scopedKey(SEEN_STORAGE_KEY)'), "剧情观看记录必须使用用户作用域存储。");
 assert(introSource.includes("markSeen(activeStory.id)"), "点击开始调查时必须记录已观看案件。");
 assert(introSource.includes("skipButton.hidden = !hasSeen(caseId)"), "首次进入必须隐藏跳过按钮，第二次起才能显示。");
