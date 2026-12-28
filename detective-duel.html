@@ -13,7 +13,8 @@
     button { cursor:pointer; }
     button:disabled { cursor:not-allowed; opacity:.55; }
     .shell { min-height:calc(100dvh - 90px); display:grid; place-items:center; padding:28px 16px; }
-    body.active .shell { min-height:100dvh; }
+    body.active { display:flex; flex-direction:column; min-height:100dvh; }
+    body.active .shell { min-height:0; flex:1; }
     .card { width:min(100%,800px); min-height:min(680px,calc(100dvh - 56px)); display:flex; flex-direction:column; padding:clamp(24px,5vw,48px); border:1px solid #dbe3ef; border-radius:16px; background:#fff; box-shadow:0 16px 40px rgba(23,32,51,.08); }
     .card.intro-card .body { margin:0 0 24px; }
     .task-tabs { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:24px; }
@@ -56,8 +57,18 @@
     .options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
     .option { border:2px solid #dbe3ef; border-radius:12px; padding:10px; background:#fff; transition:border-color .15s,background .15s; }
     button.option:hover,button.option:focus-visible { border-color:#2563eb; background:#eff5ff; }
-    .option.selected { border:3px solid #2563eb; background:#eff5ff; position:relative; }
-    .option.selected::after { content:"已选"; position:absolute; right:8px; top:8px; padding:3px 8px; border-radius:999px; background:#2563eb; color:#fff; font-size:12px; font-weight:800; }
+    .option.selected { border-color:var(--primary); background:var(--primary-soft); box-shadow:inset 0 0 0 2px var(--primary); position:relative; }
+    .option.selected::after { content:"✓ 已选"; position:absolute; right:6px; top:6px; padding:3px 8px; border-radius:999px; background:var(--primary); color:#fff; font-size:12px; font-weight:800; }
+    .inline-rating.inactive .rating-panel { visibility:hidden; }
+    .likert button[aria-pressed="true"], .word-pick[aria-pressed="true"] { outline:2px solid var(--primary); outline-offset:1px; }
+    .word-pick[aria-pressed="true"]::before { content:"✓ "; }
+    .rule, .round-scores { display:flex; justify-content:space-around; text-align:center; color:var(--primary-dark); padding:12px 4px; font-size:15px; }
+    .rule { background:var(--primary-soft); border-radius:10px; margin-top:12px; }
+    .rule span, .round-scores span { flex:1; }
+    .rule span + span, .round-scores span + span { border-left:1px solid var(--line); }
+    .rule b { margin-left:6px; }
+    .round-scores { border-top:1px solid var(--line); }
+    .summary > .hint { padding:18px; text-align:center; }
     .option img { display:block; width:100%; max-height:180px; aspect-ratio:1; object-fit:contain; }
     .sequence { display:flex; justify-content:center; gap:clamp(2px,1vw,10px); margin:24px 0; }
     .shape { display:grid; place-items:center; width:clamp(26px,8vw,68px); aspect-ratio:1; border-radius:12px; background:#eaf1ff; color:#2563eb; font-size:clamp(18px,3vw,30px); font-weight:800; }
@@ -81,14 +92,17 @@
     .word-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; }
     .word-pick { min-height:52px; border:1px solid #dbe3ef; border-radius:8px; background:#f8fbff; color:#172033; font-weight:700; }
     .word-pick[aria-pressed="true"] { border-color:#2563eb; background:#eaf1ff; color:#1d4ed8; }
-    .score { text-align:center; padding:18px 0; }
-    .score strong { display:block; color:#1d4ed8; font-size:clamp(52px,9vw,84px); line-height:1.2; }
-    .score span { color:#667085; }
-    .points { display:flex; justify-content:center; gap:12px; max-width:460px; margin:24px auto 0; }
-    .points div { min-width:150px; }
-    .points div { padding:14px; border-radius:10px; background:#eaf1ff; text-align:center; }
-    .points span { display:block; color:#667085; font-size:14px; }
-    .points strong { color:#1d4ed8; font-size:28px; font-variant-numeric:tabular-nums; }
+    .summary { border:1px solid var(--line); border-radius:16px; overflow:hidden; font-variant-numeric:tabular-nums; }
+    .tally, .metrics { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; text-align:center; gap:8px; padding:20px 12px; }
+    .tally { background:var(--primary-soft); color:var(--primary-dark); font-weight:700; }
+    .tally strong { display:block; font-size:clamp(32px,6vw,48px); line-height:1.25; }
+    .metrics { font-size:14px; color:var(--muted); }
+    .metrics strong { display:block; color:var(--ink); font-size:22px; margin-top:4px; }
+    .goal { border-top:1px solid var(--line); padding:16px 20px; }
+    .goal strong { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; color:var(--primary-dark); }
+    .goal progress { display:block; width:100%; height:14px; margin:8px 0; accent-color:var(--primary); }
+    .goal small { font-size:14px; color:var(--muted); }
+    .calculation { font-weight:700; color:var(--primary-dark); margin:8px 0 14px; }
     .topbar { padding:16px 24px; border-bottom:1px solid var(--line); background:var(--panel); }
     .topbar-inner { max-width:1200px; margin:auto; display:flex; justify-content:space-between; align-items:center; gap:16px; }
     .brand-title { display:grid; gap:4px; }
@@ -97,7 +111,7 @@
     .top-actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
     .top-actions .btn { min-height:40px; }
     :root:fullscreen .topbar { display:none; }
-    .restore { position:fixed; right:16px; bottom:16px; z-index:2; display:none; min-height:40px; padding:6px 12px; border:1px solid #bfdbfe; border-radius:8px; background:#fff; color:#1d4ed8; font-weight:700; }
+    .restore { display:none; }
     .mode-switch { display:flex; gap:4px; padding:4px; border:1px solid var(--line); border-radius:9px; background:var(--panel); }
     .mode-switch button { min-height:34px; padding:5px 10px; border:0; border-radius:6px; background:transparent; color:var(--muted); font-weight:700; }
     .mode-switch button[aria-pressed="true"] { background:var(--primary); color:#fff; }
@@ -109,10 +123,10 @@
     .error { color:#b42318; }
     html[data-theme="archive"] { --bg:#f5efe3; --panel:#fffaf2; --ink:#33271c; --muted:#746554; --line:#d8bd91; --primary:#9b7135; --primary-dark:#65471f; --primary-soft:#f1e3ca; font-family:"Noto Serif SC","Songti SC",SimSun,serif; }
     html[data-theme="archive"] .card,html[data-theme="archive"] dialog { background:var(--panel); border-color:var(--line); color:var(--ink); }
-    html[data-theme="archive"] .eyebrow,html[data-theme="archive"] .score strong,html[data-theme="archive"] .points strong { color:var(--primary-dark); }
-    html[data-theme="archive"] .hint,html[data-theme="archive"] .likert-labels,html[data-theme="archive"] .points span { color:var(--muted); }
+    html[data-theme="archive"] .eyebrow { color:var(--primary-dark); }
+    html[data-theme="archive"] .hint,html[data-theme="archive"] .likert-labels { color:var(--muted); }
     html[data-theme="archive"] .btn,html[data-theme="archive"] .likert button[aria-pressed="true"],html[data-theme="archive"] .option.selected::after { background:var(--primary); color:#fff; }
-    html[data-theme="archive"] .btn.secondary,html[data-theme="archive"] .shape,html[data-theme="archive"] .timer,html[data-theme="archive"] .points div,html[data-theme="archive"] .word-pick[aria-pressed="true"] { background:var(--primary-soft); color:var(--primary-dark); }
+    html[data-theme="archive"] .btn.secondary,html[data-theme="archive"] .shape,html[data-theme="archive"] .timer,html[data-theme="archive"] .word-pick[aria-pressed="true"] { background:var(--primary-soft); color:var(--primary-dark); }
     html[data-theme="archive"] .option.selected,html[data-theme="archive"] .word-pick[aria-pressed="true"],html[data-theme="archive"] .likert button[aria-pressed="true"] { border-color:var(--primary); }
     html[data-theme="archive"] .option.selected,html[data-theme="archive"] .likert button,html[data-theme="archive"] .word-pick,html[data-theme="archive"] .shape.unknown { background:#fffaf2; }
     @media(max-width:540px) { .topbar-inner { align-items:flex-start; flex-direction:column; } .topbar { padding:12px 16px; } .card { padding:22px 18px; } .body { margin:22px 0; } .options,.likert { gap:5px; } .option { padding:5px; } .option img { max-height:145px; } .likert button { min-height:52px; font-size:20px; } .likert-labels { font-size:13px; } .actions > .btn { flex:1; } }
@@ -127,7 +141,15 @@
     }
     @media(max-width:540px) {
       .intro-card .actions, .result-card .actions { flex-direction:column; align-items:stretch; }
-      .result-card .points div { min-width:0; flex:1; }
+      .metrics { grid-auto-flow:row; grid-template-columns:1fr 1fr; gap:14px; padding:16px 8px; }
+      .goal { padding:14px; }
+      .rule, .round-scores { font-size:14px; padding:8px 0; }
+      .rule b, .round-scores b { display:block; margin:2px 0 0; }
+      .recognition-card .inline-rating h2 { font-size:16px; }
+      .recognition-card .body { margin:12px 0; }
+      body.active .shell { padding:12px 16px; }
+      .top-actions { gap:6px; }
+      .top-actions .btn { padding-inline:12px; min-height:44px; }
       .result-card .actions > .btn:only-child { margin-left:0; }
       .result-card dialog .actions { flex-direction:row; }
     }
@@ -141,10 +163,10 @@
         <button type="button" data-theme-option="science" aria-pressed="true">科技风</button>
         <button type="button" data-theme-option="archive" aria-pressed="false">档案风</button>
       </div>
+      <button class="btn secondary restore" id="restore" type="button">返回全屏</button>
     </div>
   </div></header>
   <main class="shell"><section class="card" id="app" aria-live="polite"></section></main>
-  <button class="restore" id="restore" type="button">返回全屏</button>
   <script src="assets/experiment-registry.js"></script>
   <script src="assets/platform-core.js"></script>
   <script src="auth.js"></script>
@@ -159,6 +181,29 @@
     let runId, formId, roundData, completedRounds = [], timingKey = '', stageStartedAt = 0, recognitionChoices = [], confidenceEvents = [];
     let timerId = null, deadline = 0;
     const reviewKey = window.BrainPlatform.storage.scopedKey(window.BrainExperimentRegistry.get('duel').storageKey + ':review', studentSession);
+    const draftKey = window.BrainPlatform.storage.scopedKey(window.BrainExperimentRegistry.get('duel').storageKey + ':draft-v1', studentSession);
+    let draft = null, draftFailed = false;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(draftKey));
+      if (saved?.runId && Number.isInteger(saved.formId) && Number.isInteger(saved.totalPoints) &&
+          Array.isArray(saved.completedRounds) && saved.completedRounds.length &&
+          saved.completedRounds.every(round => round?.score && [0,1,2,3].includes(round.round) &&
+            Array.isArray(round.trials) && round.trials.every(trial => trial?.jol))) draft = saved;
+    } catch (_) {}
+    function checkpoint(submitting = false) {
+      try {
+        sessionStorage.setItem(draftKey, JSON.stringify({ runId, formId, completedRounds, totalPoints, submitting }));
+        draftFailed = false;
+      } catch (_) { draftFailed = true; }
+    }
+    function clearDraft() {
+      draft = null;
+      try { sessionStorage.removeItem(draftKey); } catch (_) {}
+    }
+    function warnOnExit(event) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
     let review = null, retryNeeded = false;
     try {
       const saved = JSON.parse((studentSession?.isGuest ? sessionStorage : localStorage).getItem(reviewKey));
@@ -186,8 +231,10 @@
           score: response.withdrawn ? 0 : correctBeforeWithdrawal ? 1 : -3 };
       });
       completedRounds.push(roundData);
+      checkpoint();
     }
     async function saveRun() {
+      checkpoint(true);
       stage = 'saving'; render();
       let result;
       try {
@@ -196,17 +243,24 @@
             startedAt: completedRounds[0]?.startedAt, finishedAt: now(), completedRounds,
             totalPoints, stoppedAfterRound: roundNumber } });
       } catch (error) { result = { ok:false, queued:false, code:'SUBMISSION_EXCEPTION' }; }
+      if (result.submissionId && result.submissionId !== runId) {
+        result = { ok:false, queued:false, code:'PREVIOUS_SUBMISSION' };
+      }
       review = { rounds:completedRounds.filter(round => !round.practice), totalPoints, message:'' };
       retryNeeded = !result.ok && !result.queued;
       if (result.guest) {
         review.message = '访客练习不会生成后台实验记录。';
-      } else if (!result.ok) {
+      } else if (result.ok) {
+        review.message = '本次记录已提交。';
+      } else {
         const message = result.queued
           ? '记录已暂存在本机，联网后会自动补传。请联系助教。'
           : '记录保存失败，请勿关闭页面，并联系助教。';
         review.message = message + '错误码：' + (result.code || 'UNKNOWN_FAILURE') + (result.localSaveFailed ? '；本机暂存失败' : '');
       }
       if (!retryNeeded) {
+        clearDraft();
+        window.removeEventListener('beforeunload', warnOnExit);
         // Keep only the latest review fields, never the event logs or response times.
         const fields = ['rounds','totalPoints','round','score','correct','points','trials','word','jol','value',
           'restudySelected','correctBeforeWithdrawal','confidence','withdrawn'];
@@ -217,7 +271,6 @@
       document.body.classList.remove('active');
       if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
       stage = 'finished'; render();
-      window.scrollTo(0, 0);
     }
     const shapePatterns = [
       {sequence:[0,1,2,0,1], next:2},
@@ -242,7 +295,7 @@
     const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const optionGrid = (trial, action, selectedId = null) => '<div class="word">' + escapeHtml(trial.word) + '</div><div class="options">' + trial.optionPictureIds.map((id,i) => {
       const tag = action ? 'button' : 'div';
-      return '<' + tag + ' class="option' + (id === selectedId ? ' selected' : '') + '"' + (action ? ' type="button" data-action="' + action + '" data-id="' + id + '"' : '') + ' aria-label="选项 ' + (i + 1) + (id === selectedId ? '，已选' : '') + '"><img src="' + image(id) + '" alt="选项 ' + (i + 1) + '"></' + tag + '>';
+      return '<' + tag + ' class="option' + (id === selectedId ? ' selected' : '') + '"' + (action ? ' type="button" aria-pressed="false" data-action="' + action + '" data-id="' + id + '"' : '') + ' aria-label="选项 ' + (i + 1) + (id === selectedId ? '，已选' : '') + '"><img src="' + image(id) + '" alt="选项 ' + (i + 1) + '"></' + tag + '>';
     }).join('') + '</div>';
     const ratingPanel = word => '<div class="rating-panel">' + (word ? '<div class="word">' + escapeHtml(word) + '</div>' : '') + '<div class="likert" role="group" aria-label="把握程度">' +
       [1,2,3,4,5,6,7].map(value => '<button type="button" data-action="rate" data-value="' + value + '" aria-pressed="false" aria-label="' + value + ' 分">' + value + '</button>').join('') +
@@ -253,6 +306,12 @@
         (stage === 'study' || stage === 'filler' ? '<span class="timer" id="timer">' + (stage === 'study' ? '00:05' : '01:00') + '</span>' : '') + '</div>' +
         '<h1>' + title + '</h1>' + (stage === 'intro' ? '<div class="hint intro-rules">' + hint + '</div>' : '<p class="hint">' + hint + '</p>') + '<div class="body">' + body + '</div><div class="actions">' + actions + '</div>';
       markStage();
+      if (stage !== 'filler' || index === 0) {
+        window.scrollTo(0, 0);
+        if (document.body.classList.contains('active') && app.getBoundingClientRect().bottom > innerHeight) {
+          app.scrollIntoView({ block:'start' });
+        }
+      }
     };
     const button = (action, label, kind = '', disabled = false) => '<button type="button" class="btn ' + kind + '" data-action="' + action + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button>';
     function stopCountdown() { clearInterval(timerId); timerId = null; deadline = 0; }
@@ -306,6 +365,35 @@
     }
     const signed = value => value > 0 ? '+' + value : String(value);
     const scoringRule = '保留且答对 +1 分，保留但答错 −3 分，撤回得 0 分。';
+    function answerCounts(trials) {
+      const original = trials.filter(t => t.correctBeforeWithdrawal).length;
+      const correct = trials.filter(t => !t.withdrawn && t.correctBeforeWithdrawal).length;
+      const withdrawn = trials.filter(t => t.withdrawn).length;
+      return { original, correct, withdrawn, wrong: trials.length - correct - withdrawn };
+    }
+    function rewardProgress(rounds, total, final) {
+      let sum = 0;
+      const earned = rounds.find(round => (sum += round.score.points) >= 10);
+      const status = earned ? '第 ' + earned.round + ' 轮已达标' :
+        (final || rounds.length === 3) ? '未达标' : '还差 ' + (10 - total) + ' 分';
+      return '<div class="goal"><strong>礼品目标 · 10 分<span>' + escapeHtml(status) + '</span></strong>' +
+        '<progress aria-label="礼品目标进度" max="10" value="' + (earned ? 10 : Math.max(0, total)) + '"></progress>' +
+        '<small>' + (earned ? '已获得礼品资格，之后扣分也不会失去。' : '任一轮累计满 10 分，即可获得礼品。') + '</small></div>';
+    }
+    function scoreCard(rounds, total, final = false) {
+      const last = rounds.at(-1);
+      const trials = final ? rounds.flatMap(round => round.trials) : last.trials;
+      const counts = answerCounts(trials);
+      const stat = (label, value) => '<div>' + label + '<strong>' + escapeHtml(value) + '</strong></div>';
+      return '<section class="summary" aria-label="' + (final ? '侦探成绩卡' : '本轮成绩') + '"><div class="tally">' +
+        (final ? stat('完成轮次', rounds.length + ' / 3') : stat(last.practice ? '练习积分' : '本轮积分', signed(last.score.points))) +
+        (last.practice ? '' : stat('累计积分', signed(total))) + '</div><div class="metrics">' +
+        stat('撤回前答对', counts.original + ' / ' + trials.length) + stat('保留答对', counts.correct) +
+        stat('保留答错', counts.wrong) + stat('撤回', counts.withdrawn) + '</div>' +
+        (final ? '<div class="round-scores">' + rounds.map(round =>
+          '<span>第 ' + escapeHtml(round.round) + ' 轮 <b>' + escapeHtml(signed(round.score.points)) + ' 分</b></span>').join('') + '</div>' : '') +
+        (last.practice ? '' : rewardProgress(rounds, total, final)) + '</section>';
+    }
     function roundDetails(round, full) {
       const columns = [
         ['单词', trial => trial.word],
@@ -320,11 +408,11 @@
         if (!i) return '<th scope="row">' + value + '</th>';
         return '<td data-label="' + label + '"' + (label === '得分' && trial.score < 0 ? ' class="loss"' : '') + '>' + value + '</td>';
       }).join('') + '</tr>').join('');
-      const title = '第 ' + escapeHtml(round.round) + ' 轮';
-      const withdrawn = round.trials.filter(trial => trial.withdrawn).length;
-      const correct = round.score.correct;
+      const title = round.practice ? '教学练习' : '第 ' + escapeHtml(round.round) + ' 轮';
+      const { correct, wrong, withdrawn } = answerCounts(round.trials);
       return '<section><div class="review-heading"><h2>' + title + '</h2><strong>本轮积分 ' + escapeHtml(signed(round.score.points)) + '</strong></div>' +
-        '<div class="hint">保留答对 ' + escapeHtml(correct) + ' 题，保留答错 ' + (round.trials.length - correct - withdrawn) + ' 题，撤回 ' + withdrawn + ' 题。</div>' +
+        '<div class="hint">保留答对 ' + correct + ' 题，保留答错 ' + wrong + ' 题，撤回 ' + withdrawn + ' 题。</div>' +
+        '<p class="calculation">' + correct + ' × 1 − ' + wrong + ' × 3 + ' + withdrawn + ' × 0 = ' + escapeHtml(signed(round.score.points)) + ' 分</p>' +
         '<table class="review-table" aria-label="' + title + '逐题明细"><thead><tr>' + columns.map(([label]) => '<th scope="col">' + label + '</th>').join('') +
         '</tr></thead><tbody>' + rows + '</tbody></table></section>';
     }
@@ -402,9 +490,15 @@
       app.classList.toggle('recognition-card', stage === 'recognition');
       if (stage === 'jol') ratingChoice = null;
       if (stage === 'intro') {
-        frame('准备开始', '<p>接下来，我们要进行一个有趣的活动。在这个活动中，你需要记忆一些西班牙语单词，每个单词会出现5秒钟，它的意思会通过图片告知。</p><p>紧接着，你需要回忆这个单词对应的图片，然后作出回答。<br>当然，这个活动远远没有这么简单，在你记忆和回忆的过程中还需要完成一些其他的小任务。</p><p>每一轮完成后，你可以选择继续闯关，或者止步于此。如果累计得分达到10分，你还会获得惊喜小礼品哦！<br>当你完成后，请告知助教老师。首次参加请先完成教学，已完成教学的同学可以直接开始正式任务。</p>',
-          '',
+        frame('准备开始', '<p>接下来，我们要进行一个有趣的活动。在这个活动中，你需要记忆一些西班牙语单词，每个单词会出现5秒钟，它的意思会通过图片告知。</p><p>紧接着，你需要回忆这个单词对应的图片，然后作出回答。<br>当然，这个活动远远没有这么简单，在你记忆和回忆的过程中还需要完成一些其他的小任务。</p><p>每轮结束后，你可以继续闯关或结束任务。<strong>任意一轮正式任务结束时，累计达到 10 分就能获得惊喜小礼品。之后积分下降也不会失去奖励。</strong><br>完成后请告知助教老师。首次参加请先完成教学，已完成教学的同学可以直接开始正式任务。</p>',
+          draft ? '<p class="hint">上次任务尚未确认提交。仅保留已完成的轮次，未完成的一轮需要重新开始。</p>' +
+            button('resume', draft.submitting ? '继续保存上次任务' : '回到上次结算') : '',
           button('start', '开始教学') + button('start-direct', '已完成教学，直接开始', 'secondary'));
+      } else if (stage === 'ready') {
+        frame('准备好再开始', '可以先休息一下。点击下方按钮并加载好词卡后，才会开始计时。',
+          '<div class="summary"><div class="tally"><div>本轮词卡<strong>' + current().study.length + ' 张</strong></div>' +
+          '<div>每张展示<strong>5 秒</strong></div></div><p class="hint">词卡自动切换，学完后进行 1 分钟图形判断。</p></div>',
+          button('ready', '我准备好了，开始本轮'));
       } else if (stage === 'study') {
         const item = current().study[index];
         frame(roundNumber === 0 ? '认识练习词卡' : '初次学习', roundNumber === 0 ? '每张词卡显示 5 秒，请记住词语和图片的对应关系。' : '每张词卡显示 5 秒，请专注记忆。',
@@ -433,30 +527,29 @@
       } else if (stage === 'recognition') {
         const trial = current().recognitionTrials[index];
         frame('请选择与这个词对应的图片', roundNumber === 0 ? '先点击对应的图片，再用 1–7 分评价把握程度，最后点击确认。' : '请根据刚才记住的词图关系作答。',
-          optionGrid(trial, 'choose', chosenOption) + (chosenOption ? '<div class="inline-rating"><h2>你对刚才的选择有多大把握？</h2>' + ratingPanel(null) + '</div>' : ''),
-          chosenOption ? button('next-recognition', '确认', '', true) : '',
+          optionGrid(trial, 'choose') + '<div class="inline-rating inactive"><h2 role="status">请先选择一张图片</h2>' + ratingPanel(null) + '</div>',
+          button('next-recognition', '确认', '', true),
           (index + 1) + ' / ' + current().recognitionTrials.length);
       } else if (stage === 'withdrawal') {
         const id = current().withdrawalOrder[index];
         const trial = current().recognitionTrials.find(item => item.itemId === id);
-        frame('是否保留这道题的答案？', roundNumber === 0 ? '蓝框是你刚才的选择。保留且答对 +1 分，保留但答错 −3 分；撤回得 0 分。' : '蓝框标出你刚才的选择。',
-          optionGrid(trial, null, answers[id].optionId),
+        frame('是否保留这道题的答案？', '带有“已选”标记的是你刚才的选择。',
+          optionGrid(trial, null, answers[id].optionId) +
+            '<div class="rule"><span>保留答对<b>+1 分</b></span><span>保留答错<b>−3 分</b></span><span>撤回<b>0 分</b></span></div>',
           button('withdraw', '撤回答案', 'secondary') + button('keep', '保留答案') +
             '<dialog id="withdraw-dialog"><p>你是否认为当前答案错误，选择撤回答案？</p><div class="actions">' + button('cancel-withdraw', '取消', 'secondary') + button('confirm-withdraw', '确认撤回') + '</div></dialog>' +
             (roundNumber === 0 ? '<dialog id="scoring-dialog"><p>保留且答对 +1 分，保留但答错 −3 分；撤回得 0 分。</p><div class="actions">' + button('acknowledge-scoring', '我知道了') + '</div></dialog>' : ''),
           (index + 1) + ' / ' + current().withdrawalOrder.length);
         if (roundNumber === 0) document.getElementById('scoring-dialog').addEventListener('cancel', event => event.preventDefault());
       } else if (stage === 'result') {
-        frame(roundNumber === 0 ? '练习已完成' : '本轮已完成', roundNumber === 0 ? '练习积分不计入正式成绩。正式任务同样按答对保留 +1、答错保留 −3、撤回 0 分计分。' : '这是本轮最终正确数。',
-          '<div class="score"><strong>' + roundResult.correct + ' / ' + current().study.length + '</strong><span>答对题数</span></div>' +
-            '<div class="points"><div><span>' + (roundNumber === 0 ? '练习积分' : '本轮积分') + '</span><strong>' + signed(roundResult.points) + '</strong></div>' + (roundNumber === 0 ? '' : '<div><span>累计积分</span><strong>' + signed(totalPoints) + '</strong></div>') + '</div>',
-          roundNumber === 0 ? button('begin-formal', '正式开始') :
+        frame(roundNumber === 0 ? '练习已完成' : '本轮已完成', (roundNumber === 0 ? '练习积分不计入正式成绩。' : '') +
+          scoringRule + (draftFailed ? '<br><span class="error">本轮暂存失败，请不要刷新或关闭页面。</span>' : ''),
+          scoreCard(roundData.practice ? [roundData] : completedRounds.filter(round => !round.practice), totalPoints),
+          roundNumber === 0 ? button('details', '查看教学明细', 'secondary') + button('begin-formal', '正式开始') :
             (roundNumber < 3 ? button('finish', '结束任务', 'secondary') : '') + button('details', '查看本轮明细', 'secondary') +
             (roundNumber === 3 ? button('finish', '完成任务') : button('continue', '继续下一轮')));
-        if (roundNumber > 0) {
-          app.insertAdjacentHTML('beforeend', '<dialog class="review-dialog" aria-label="本轮明细"><div class="hint">' + scoringRule + '</div>' +
-            roundDetails(roundData, false) + '<div class="actions">' + button('close-dialog', '关闭') + '</div></dialog>');
-        }
+        app.insertAdjacentHTML('beforeend', '<dialog class="review-dialog" aria-label="本轮明细"><div class="hint">' + scoringRule + '</div>' +
+          roundDetails(roundData, false) + '<div class="actions">' + button('close-dialog', '关闭') + '</div></dialog>');
         if (roundNumber === 1) {
           app.insertAdjacentHTML('beforeend', '<dialog id="finish-dialog" aria-labelledby="finish-question"><p id="finish-question">再来一轮可能可以获得奖品哦！<br>是否要结束任务？</p><div class="actions">' +
             button('close-dialog', '否', 'secondary') + button('confirm-finish', '是') + '</div></dialog>');
@@ -464,10 +557,11 @@
       } else if (stage === 'saving') {
         frame('正在保存实验记录', '请稍候……', '');
       } else if (stage === 'finished') {
-        frame('任务回顾', '已完成 ' + review.rounds.length + ' 轮正式任务，累计积分 <strong>' + escapeHtml(signed(review.totalPoints)) + '</strong>。请举手告知助教老师。<br>' +
-          scoringRule + '信心为 1–7 分，分数越高越有把握。' +
-          (review.message ? '<br>' + escapeHtml(review.message) : ''),
-          (retryNeeded ? '<div>' + button('retry-save', '重试保存') + '</div>' : '') + review.rounds.map(round => roundDetails(round, true)).join(''));
+        frame('侦探成绩卡', (review.message ? escapeHtml(review.message) + ' ' : '') + '请举手告知助教老师。',
+          (retryNeeded ? '<div>' + button('retry-save', '重试保存') + '</div>' : '') +
+          scoreCard(review.rounds, review.totalPoints, true) +
+          '<p class="hint">' + scoringRule + '信心为 1–7 分，分数越高越有把握。</p>' +
+          review.rounds.map(round => roundDetails(round, true)).join(''));
       }
       if (stage === 'intro' || stage === 'finished') {
         app.insertAdjacentHTML('afterbegin', '<div class="task-tabs" role="group" aria-label="任务内容">' +
@@ -477,20 +571,32 @@
       }
     }
     async function start(firstRound) {
+      window.addEventListener('beforeunload', warnOnExit);
       // Request fullscreen synchronously from the student's click.
       if (document.documentElement.requestFullscreen) {
         try { await document.documentElement.requestFullscreen(); } catch (_) {}
       }
-      const param = new URLSearchParams(location.search).get('formId');
-      const requested = Number(param);
-      formId = param !== null && Number.isInteger(requested) && requested >= 0 && requested < 8640
-        ? requested : crypto.getRandomValues(new Uint32Array(1))[0] % 8640;
-      runId = 'duel|' + studentSession.studentId + '|' + now() + '|' + crypto.getRandomValues(new Uint32Array(1))[0];
+      if (draft) {
+        ({ formId, runId, totalPoints, completedRounds } = draft);
+        roundData = completedRounds.at(-1);
+        firstRound = roundData.round;
+      } else {
+        const param = new URLSearchParams(location.search).get('formId');
+        const requested = Number(param);
+        formId = param !== null && Number.isInteger(requested) && requested >= 0 && requested < 8640
+          ? requested : crypto.getRandomValues(new Uint32Array(1))[0] % 8640;
+        runId = 'duel|' + studentSession.studentId + '|' + now() + '|' + crypto.getRandomValues(new Uint32Array(1))[0];
+        totalPoints = 0;
+        completedRounds = [];
+      }
       form = { rounds:{0:makeRound(0,formId),1:makeRound(1,formId),2:makeRound(2,formId),3:makeRound(3,formId)} };
       document.body.classList.add('active');
       roundNumber = firstRound;
-      totalPoints = 0;
-      completedRounds = []; timingKey = '';
+      timingKey = '';
+      if (draft) {
+        if (draft.submitting) return saveRun();
+        stage = 'result'; render(); return;
+      }
       await preloadRound();
       beginStudy();
     }
@@ -501,7 +607,11 @@
       if (action === 'intro' || action === 'finished') {
         stage = action; render(); return;
       }
-      if (action === 'start' || action === 'start-direct') {
+      if (action === 'start' || action === 'start-direct' || action === 'resume') {
+        if (draft && action !== 'resume') {
+          if (!confirm('开始新任务将放弃上次未提交的进度。确定重新开始吗？')) return;
+          clearDraft();
+        }
         app.querySelectorAll('button').forEach(item => item.disabled = true);
         await start(action === 'start' ? 0 : 1); return;
       }
@@ -541,18 +651,29 @@
       } else if (action === 'next-restudy') {
         roundData.restudyConfirmedAt = now();
         roundData.restudyConfirmationReactionMs = reactionMs();
-        stage = 'recognition'; index = 0;
+        stage = 'recognition'; index = 0; ratingChoice = null;
       } else if (action === 'choose') {
+        recognitionChoices.push({ optionId:target.dataset.id, reactionMs:reactionMs(), at:now() });
+        if (chosenOption === target.dataset.id) return;
+        const changed = chosenOption !== null;
         chosenOption = target.dataset.id;
-        recognitionChoices.push({ optionId:chosenOption, reactionMs:reactionMs(), at:now() });
         ratingChoice = null;
-        render(); return;
+        app.querySelectorAll('.option').forEach(option => {
+          option.classList.toggle('selected', option === target);
+          option.setAttribute('aria-pressed', option === target);
+        });
+        app.querySelector('.inline-rating').classList.remove('inactive');
+        app.querySelector('.inline-rating h2').textContent = changed ? '已更换图片，请重新评价把握程度' : '你对刚才的选择有多大把握？';
+        app.querySelectorAll('[data-action="rate"]').forEach(item => item.setAttribute('aria-pressed', 'false'));
+        app.querySelector('[data-action="next-recognition"]').disabled = true;
+        return;
       } else if (action === 'next-recognition') {
         const id = current().recognitionTrials[index].itemId;
         answers[id] = {optionId:chosenOption, confidence:ratingChoice,
           recognitionReactionMs:recognitionChoices[0].reactionMs, recognitionConfirmationReactionMs:reactionMs(),
           recognitionConfirmedAt:now(), choiceEvents:recognitionChoices.slice(), confidenceEvents:confidenceEvents.slice()};
         chosenOption = null;
+        ratingChoice = null;
         recognitionChoices = []; confidenceEvents = [];
         if (++index === current().recognitionTrials.length) { stage = 'withdrawal'; index = 0; }
         else stage = 'recognition';
@@ -574,8 +695,10 @@
       } else if (action === 'acknowledge-scoring') {
         document.getElementById('scoring-dialog').close('acknowledged'); return;
       } else if (action === 'begin-formal' || action === 'continue') {
-        target.disabled = true;
         roundNumber++;
+        stage = 'ready'; render(); return;
+      } else if (action === 'ready') {
+        target.disabled = true;
         await preloadRound();
         beginStudy(); return;
       } else if (action === 'details') {
@@ -591,6 +714,25 @@
       render();
     });
     document.getElementById('restore').addEventListener('click', () => document.documentElement.requestFullscreen?.());
+    // Confirm before auth.js clears the student session.
+    document.querySelector('.top-actions').addEventListener('click', event => {
+      const target = event.target.closest('#homeBtn, #logoutBtn');
+      if (!target) return;
+      const logout = target.id === 'logoutBtn';
+      const pending = retryNeeded || draft || (stage !== 'intro' && stage !== 'finished');
+      const warning = logout ? '退出登录将放弃未提交的进度。确定退出吗？' : '任务尚未确认提交，离开会丢失未暂存的进度。确定回到首页吗？';
+      if (stage === 'saving' || (pending && !confirm(warning))) {
+        event.stopPropagation();
+        return;
+      }
+      window.removeEventListener('beforeunload', warnOnExit);
+      if (logout && pending) clearDraft();
+    }, true);
+    window.addEventListener('pageshow', event => {
+      if (event.persisted && (retryNeeded || (stage !== 'intro' && stage !== 'finished'))) {
+        window.addEventListener('beforeunload', warnOnExit);
+      }
+    });
     document.getElementById('homeBtn').addEventListener('click', () => { location.href = 'index.html'; });
     render();
     window.MemoryDetectiveTheme?.init();
